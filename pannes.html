@@ -81,6 +81,36 @@ button.bad{background:rgba(255,90,78,.18);border-color:var(--hp);color:#ff9d94}
 .table th,.table td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:center;white-space:nowrap}
 .table th:first-child,.table td:first-child{text-align:left;white-space:normal}
 .tblwrap{overflow-x:auto}
+/* Option « réactions » : encadrés sur le schéma + détail des étapes */
+.optbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.opt{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-weight:600;cursor:pointer;user-select:none}
+.opt:hover{border-color:var(--mute)}
+.opt:has(input:checked){border-color:var(--sel)}
+.opt input{width:20px;height:20px;margin:0;accent-color:var(--sel);cursor:pointer}
+.opt input:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.reac{display:none}
+svg.showreac .reac{display:inline}
+.rc .box{fill:#0c1522;stroke:#4d6178;stroke-width:1.5}
+.rc .rt{font:700 16px Barlow,sans-serif;fill:var(--ink)}
+.rc .rv{font:500 14px Barlow,sans-serif;fill:#c9d4df}
+.rc .nbt{font:700 14px Barlow,sans-serif;fill:#0c1522;text-anchor:middle}
+.rc .wb{display:none}
+.rc.warn .box{stroke:var(--sel);stroke-width:2.5}
+.rc.warn .wb{display:inline}
+.lead{fill:none;stroke:#7f93a8;stroke-width:1.5;stroke-dasharray:3 4}
+#reacCard{margin-top:12px}
+.steps{list-style:none;margin:0;padding:0}
+.step{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.step:first-child{border-top:0;padding-top:2px}
+.num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 16px Barlow,sans-serif;color:#0c1522}
+.step h4{font:700 20px "Barlow Condensed",sans-serif;margin:0;line-height:28px}
+.step h4 small{font:500 14px Barlow,sans-serif;color:var(--mute);margin-left:6px}
+.kv{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.kv span{font-size:14px;padding:2px 10px;border:1px solid var(--line);border-radius:999px;background:#0f1a28}
+.kv b{font-weight:500;color:var(--mute);margin-right:4px}
+.step p{margin:4px 0 0}
+.step .warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(255,210,63,.1);border:1px solid rgba(255,210,63,.35)}
+.step .warn b{color:var(--sel)}
 </style>
 </head>
 <body>
@@ -99,6 +129,7 @@ button.bad{background:rgba(255,90,78,.18);border-color:var(--hp);color:#ff9d94}
 
   <div class="layout">
     <div>
+      <div class="optbar"><label class="opt"><input type="checkbox" id="cbReac"> Afficher les réactions à chaque étape</label></div>
       <div class="board">
 <svg id="svg" viewBox="0 0 1200 700" role="img" aria-label="Schéma du circuit frigorifique">
     <defs>
@@ -276,10 +307,64 @@ button.bad{background:rgba(255,90,78,.18);border-color:var(--hp);color:#ff9d94}
     <g class="fx" data-fx="givreDet"><rect x="561" y="590" width="78" height="60" rx="12" fill="none" stroke="rgba(244,249,255,.95)" stroke-width="6" stroke-dasharray="3 5"/></g>
     <g class="fx" data-fx="bulles" fill="#fff"><circle cx="724" cy="616" r="3"/><circle cx="734" cy="623" r="2.5"/><circle cx="728" cy="626" r="2"/><circle cx="736" cy="613" r="2"/></g>
     <g class="fx" data-fx="humide"><circle cx="730" cy="620" r="8" fill="#ffd23f"/></g>
+
+    <!-- Réactions à chaque étape (case « Afficher les réactions ») -->
+    <g class="reac" id="reac">
+      <g class="rc" data-s="comp">
+        <rect class="box" x="506" y="4" width="176" height="58" rx="9"/>
+        <circle cx="523" cy="21" r="10" fill="#ff5a4e"/><text class="nbt" x="523" y="26">1</text>
+        <text class="rt" x="539" y="26">Compression</text>
+        <text class="rv" id="r1a" x="518" y="43"></text>
+        <text class="rv" id="r1b" x="518" y="57"></text>
+        <g class="wb"><circle cx="666" cy="20" r="10" fill="var(--sel)"/><text class="nbt" x="666" y="25">!</text></g>
+      </g>
+      <g class="rc" data-s="cond">
+        <rect class="box" x="994" y="38" width="198" height="110" rx="9"/>
+        <circle cx="1011" cy="56" r="10" fill="#ff9a3c"/><text class="nbt" x="1011" y="61">2</text>
+        <text class="rt" x="1027" y="61">Condensation</text>
+        <text class="rv" id="r2a" x="1006" y="80"></text>
+        <text class="rv" id="r2b" x="1006" y="98"></text>
+        <text class="rv" id="r2c" x="1006" y="116"></text>
+        <text class="rv" id="r2d" x="1006" y="134"></text>
+        <g class="wb"><circle cx="1176" cy="55" r="10" fill="var(--sel)"/><text class="nbt" x="1176" y="60">!</text></g>
+      </g>
+      <g class="rc" data-s="liq">
+        <rect class="box" x="994" y="614" width="198" height="72" rx="9"/>
+        <circle cx="1011" cy="632" r="10" fill="#ffc46b"/><text class="nbt" x="1011" y="637">3</text>
+        <text class="rt" x="1027" y="637">Ligne liquide</text>
+        <text class="rv" x="1006" y="656">pas de changement d'état</text>
+        <text class="rv" x="1006" y="674">stocké · filtré · contrôlé</text>
+        <g class="wb"><circle cx="1176" cy="631" r="10" fill="var(--sel)"/><text class="nbt" x="1176" y="636">!</text></g>
+      </g>
+      <g class="rc" data-s="det">
+        <path class="lead" d="M656 548L624 591"/><circle cx="624" cy="591" r="3" fill="#7f93a8"/>
+        <rect class="box" x="624" y="462" width="152" height="86" rx="9"/>
+        <circle cx="641" cy="480" r="10" fill="#3aa0ff"/><text class="nbt" x="641" y="485">4</text>
+        <text class="rt" x="657" y="485">Détente</text>
+        <text class="rv" id="r4a" x="636" y="504"></text>
+        <text class="rv" id="r4b" x="636" y="522"></text>
+        <text class="rv" x="636" y="540">liquide → mélange</text>
+        <g class="wb"><circle cx="760" cy="479" r="10" fill="var(--sel)"/><text class="nbt" x="760" y="484">!</text></g>
+      </g>
+      <g class="rc" data-s="evap">
+        <rect class="box" x="52" y="530" width="168" height="84" rx="9"/>
+        <circle cx="69" cy="548" r="10" fill="#2fd3c0"/><text class="nbt" x="69" y="553">5</text>
+        <text class="rt" x="85" y="553">Évaporation</text>
+        <text class="rv" id="r5a" x="64" y="572"></text>
+        <text class="rv" id="r5b" x="64" y="590"></text>
+        <text class="rv" x="64" y="607">mélange → vapeur</text>
+        <g class="wb"><circle cx="204" cy="547" r="10" fill="var(--sel)"/><text class="nbt" x="204" y="552">!</text></g>
+      </g>
+    </g>
     <circle id="ring" class="ring" cx="600" cy="110" r="60"/>
   </svg>
       </div>
       <p class="hint">Sur téléphone, faites glisser le schéma horizontalement si besoin. Le cercle rouge montre où se trouve la panne.</p>
+      <div class="card" id="reacCard" hidden>
+        <p class="cardh">Ce qui arrive au fluide à chaque étape</p>
+        <p class="hint" id="reacHint" style="margin:-4px 0 8px" hidden>Les étapes marquées <b style="color:var(--sel)">!</b> sur le schéma sont touchées par la panne.</p>
+        <ol class="steps" id="steps"></ol>
+      </div>
     </div>
     <div class="side">
       <div class="card"><p class="cardh">Manifold</p><div class="gauges" id="gauges"></div></div>
@@ -372,6 +457,64 @@ const F=[
  memo:'Pastille jaune + BP en dents de scie + givre au détendeur = humidité.'}
 ];
 const FB=Object.fromEntries(F.map(f=>[f.id,f]));
+
+// ─── Réactions à chaque étape ───
+// Étapes du cycle, dans le sens du fluide. RX : ce que chaque panne change à chaque étape.
+const STEPS=[
+ {k:'comp',n:'Compression',w:'compresseur',c:'#ff5a4e'},
+ {k:'cond',n:'Condensation',w:'condenseur',c:'#ff9a3c'},
+ {k:'liq',n:'Ligne liquide',w:'bouteille, déshydrateur, voyant',c:'#ffc46b'},
+ {k:'det',n:'Détente',w:'détendeur',c:'#3aa0ff'},
+ {k:'evap',n:'Évaporation',w:'évaporateur',c:'#2fd3c0'}
+];
+const RX={
+ manque:{
+  comp:'La vapeur aspirée arrive déjà très chaude : le refoulement monte à +95 °C.',
+  cond:'Il y a peu de fluide à condenser : la HP baisse et il ne reste presque pas de liquide à sous-refroidir (1 K).',
+  liq:'Pas assez de liquide pour remplir la ligne : de la vapeur passe avec, d\'où les bulles au voyant.',
+  det:'Le détendeur reçoit un mélange au lieu de liquide pur : il ne peut pas alimenter correctement l\'évaporateur.',
+  evap:'L\'évaporateur est sous-alimenté : le fluide finit de s\'évaporer trop tôt, puis la vapeur se réchauffe longtemps (surchauffe 16 K). BP basse.'},
+ surcharge:{
+  comp:'La HP plus haute fait forcer le compresseur : refoulement à +85 °C, intensité en hausse.',
+  cond:'Le liquide en trop s\'accumule en bas du condenseur et lui vole de la surface : la condensation se fait plus chaud (+48 °C, HP haute) et ce liquide stocké se sous-refroidit beaucoup (13 K).'},
+ condSale:{
+  comp:'Le compresseur doit comprimer plus haut : refoulement à +100 °C.',
+  cond:'L\'air traverse mal les ailettes : pour évacuer la même chaleur, le fluide doit condenser plus chaud (+52 °C), donc à plus haute pression.'},
+ ventCond:{
+  comp:'Écart BP / HP énorme : refoulement brûlant (+108 °C).',
+  cond:'Sans air forcé, le condenseur n\'évacue presque plus de chaleur : la condensation grimpe à +56 °C (22 bar), jusqu\'à la coupure par le pressostat HP.'},
+ givre:{
+  comp:'Vapeur aspirée froide, presque pas surchauffée : risque de retour de liquide, refoulement bas (+62 °C).',
+  evap:'La glace bloque l\'air : le fluide reçoit peu de chaleur, s\'évapore mal (BP basse, −18 °C) et ressort presque sans surchauffe (2 K).'},
+ ventEvap:{
+  comp:'Du liquide revient vers le compresseur : aspiration givrée, refoulement froid (+58 °C).',
+  evap:'Sans soufflage, l\'évaporateur ne reçoit presque plus de chaleur : le liquide ne s\'évapore plus en entier et ressort (surchauffe 1 K). BP très basse.'},
+ detFerme:{
+  comp:'Vapeur aspirée très surchauffée : refoulement chaud (+100 °C).',
+  cond:'Le fluide qui ne passe pas reste en amont, dans le condenseur : sous-refroidissement en hausse (9 K), voyant clair.',
+  det:'Le passage est trop étroit : trop peu de fluide traverse, la pression chute très bas en aval (évaporation à −22 °C).',
+  evap:'L\'évaporateur est sous-alimenté : le peu de fluide s\'évapore tout de suite, puis la vapeur surchauffe de 20 K.'},
+ detOuvert:{
+  comp:'Le compresseur aspire du liquide : carter givré, refoulement anormalement froid (+50 °C), risque de casse des clapets.',
+  det:'Le bulbe décroché mesure une température trop chaude : le détendeur croit la surchauffe trop forte et s\'ouvre en grand.',
+  evap:'L\'évaporateur est noyé : le liquide n\'a pas le temps de s\'évaporer en entier et ressort (surchauffe 0 K). BP haute.'},
+ filtre:{
+  comp:'Vapeur aspirée très surchauffée : refoulement chaud (+92 °C).',
+  liq:'Le filtre bouché crée une chute de pression : une partie du liquide se vaporise dedans. La sortie du filtre devient froide et des bulles passent au voyant, alors que le sous-refroidissement est bon.',
+  det:'Le détendeur reçoit un mélange au lieu de liquide pur : il laisse passer trop peu de fluide.',
+  evap:'L\'évaporateur est sous-alimenté : BP basse, surchauffe forte (15 K).'},
+ incond:{
+  comp:'HP plus haute, donc compression plus forte : refoulement à +95 °C.',
+  cond:'L\'air ne se condense pas : il occupe une partie du condenseur et ajoute sa propre pression. La HP lue est trop haute et oscille, et le sous-refroidissement calculé paraît élevé (12 K).'},
+ compresseur:{
+  comp:'Les clapets fuient : une partie du gaz comprimé repasse côté aspiration. Le compresseur n\'arrive plus à créer l\'écart : taux de compression ≈ 3 au lieu de 5.',
+  cond:'Moins de débit envoyé : la HP baisse, condensation à +29 °C seulement.',
+  evap:'Le compresseur aspire mal : la BP reste haute, évaporation à −3 °C, la chambre ne descend pas.'},
+ humidite:{
+  liq:'L\'eau présente dans le fluide fait virer la pastille du voyant au jaune.',
+  det:'En traversant le détendeur, le fluide devient très froid : l\'eau y gèle et bouche l\'orifice par moments, puis fond à l\'arrêt.',
+  evap:'Pendant les bouchages, l\'évaporateur est sous-alimenté : BP en dents de scie, surchauffe forte (14 K).'}
+};
 const RING={compresseur:[600,110,62],condenseur:[980,325,125],evaporateur:[230,410,140],detendeur:[600,620,58],deshydrateur:[855,620,55],bulbe:[305,110,36]};
 const $=id=>document.getElementById(id);
 const T=t=>(t>0?'+'+t:t<0?'−'+Math.abs(t):'0')+' °C';
@@ -422,7 +565,7 @@ function paint(f,showLoc){
   $('aCondOut').textContent=f.airCond||'Air 35 °C';$('aEvapOut').textContent=f.airEvap||'Air −3 °C';
   const r=$('ring'),p=showLoc&&RING[f.loc];
   r.style.display=p?'':'none';if(p){r.setAttribute('cx',p[0]);r.setAttribute('cy',p[1]);r.setAttribute('r',p[2])}
-  readings(v);
+  readings(v);reac(f,showLoc);
 }
 function explain(f){
   return `<h2>${f.n}</h2>
@@ -430,6 +573,46 @@ function explain(f){
   <h3>Vérifications et remède</h3><ul>${li(f.act)}</ul>
   <div class="memo"><b>À retenir :</b> ${f.memo}</div>`;
 }
+
+function reac(f,showLoc){
+  const v=f.v,tl=v.tc-v.sr,ta=v.te+v.sh,ratio=((v.hp+1)/(v.bp+1)).toFixed(1),rx=(showLoc&&RX[f.id])||{};
+  // Encadrés du schéma
+  $('r1a').textContent=`${v.bp} → ${v.hp} bar`;
+  $('r1b').textContent=`${T(ta)} → ${T(v.tref)}`;
+  $('r2a').textContent=`HP constante : ${v.hp} bar`;
+  $('r2b').textContent=`désurchauffe → ${T(v.tc)}`;
+  $('r2c').textContent=`condensation à ${T(v.tc)}`;
+  $('r2d').textContent=`sous-refroid. → ${T(tl)}`;
+  $('r4a').textContent=`${v.hp} → ${v.bp} bar`;
+  $('r4b').textContent=`${T(tl)} → ${T(v.te)}`;
+  $('r5a').textContent=`BP constante : ${v.bp} bar`;
+  $('r5b').textContent=`évaporation à ${T(v.te)}`;
+  svg.querySelectorAll('.rc').forEach(g=>g.classList.toggle('warn',!!rx[g.dataset.s]));
+  // Détail sous le schéma
+  const D={
+   comp:{kv:[['Pression',`${v.bp} → ${v.hp} bar`],['Température',`${T(ta)} → ${T(v.tref)}`],['État','vapeur']],
+    t:`Le compresseur aspire la vapeur basse pression et la comprime. L'énergie du moteur s'ajoute à la chaleur prise dans la chambre : la vapeur ressort très chaude. Taux de compression ≈ ${ratio} (pressions absolues : (${v.hp} + 1) ÷ (${v.bp} + 1)).`},
+   cond:{kv:[['Pression',`${v.hp} bar, constante`],['Température',`${T(v.tref)} → ${T(v.tc)} → ${T(tl)}`],['État','vapeur → liquide']],
+    t:`La vapeur cède sa chaleur à l'air extérieur, en trois temps : elle refroidit jusqu'à ${T(v.tc)} (désurchauffe), se condense à température constante, puis le liquide refroidit encore de ${v.sr} K (sous-refroidissement).`},
+   liq:{kv:[['Pression',`${v.hp} bar`],['Température',T(tl)],['État','liquide']],
+    t:`Pas de transformation : le liquide haute pression est stocké dans la bouteille, filtré et séché par le déshydrateur, puis contrôlé au voyant, où il doit passer sans bulles.`},
+   det:{kv:[['Pression',`${v.hp} → ${v.bp} bar`],['Température',`${T(tl)} → ${T(v.te)}`],['État','liquide → mélange']],
+    t:`Le détendeur fait chuter brutalement la pression. À ${v.bp} bar, le fluide bout à ${T(v.te)} : une partie du liquide se vaporise aussitôt, ce qui refroidit le reste. Pas d'échange de chaleur avec l'air ; le bulbe règle l'ouverture selon la surchauffe.`},
+   evap:{kv:[['Pression',`${v.bp} bar, constante`],['Température',`${T(v.te)} → ${T(ta)}`],['État','mélange → vapeur']],
+    t:`Le fluide absorbe la chaleur de l'air de la chambre et finit de s'évaporer à ${T(v.te)}. Une fois tout évaporé, la vapeur se réchauffe (surchauffe : ${v.sh} K) avant de repartir au compresseur.`}
+  };
+  $('steps').innerHTML=STEPS.map((s,i)=>{const d=D[s.k];return `<li class="step"><span class="num" style="background:${s.c}">${i+1}</span><div>
+   <h4>${s.n}<small>${s.w}</small></h4>
+   <div class="kv">${d.kv.map(([k,x])=>`<span><b>${k}</b>${x}</span>`).join('')}</div>
+   <p>${d.t}</p>${rx[s.k]?`<p class="warn"><b>Avec cette panne :</b> ${rx[s.k]}</p>`:''}</div></li>`}).join('');
+  $('reacHint').hidden=!Object.keys(rx).length;
+}
+const cbR=$('cbReac');
+function setReac(on){
+  cbR.checked=on;svg.classList.toggle('showreac',on);$('reacCard').hidden=!on;
+  try{localStorage.setItem('cf-reac',on?'1':'0')}catch(e){}
+}
+cbR.addEventListener('change',()=>setReac(cbR.checked));
 
 // ─── Modes ───
 let mode='exp',cur='normal',target=null,answered=false,good=0,tot=0;
@@ -474,6 +657,7 @@ const arrow=(v,n,tol)=>Math.abs(v-n)<=tol?'=':v>n?(v-n>3*tol?'↑↑':'↑'):(n-
 $('recap').innerHTML='<tr><th>Panne</th><th>BP</th><th>HP</th><th>Surch.</th><th>S-refr.</th><th>Refoul.</th><th>Voyant</th></tr>'+
  F.filter(f=>f.id!=='normal').map(f=>{const v=f.v;return `<tr><td>${f.n}</td><td>${arrow(v.bp,N.bp,.3)}</td><td>${arrow(v.hp,N.hp,1)}</td><td>${arrow(v.sh,N.sh,1.5)}</td><td>${arrow(v.sr,N.sr,1.5)}</td><td>${arrow(v.tref,N.tref,6)}</td><td>${VOY[v.voy]}</td></tr>`}).join('');
 
+{let on=false;try{on=localStorage.getItem('cf-reac')==='1'}catch(e){}setReac(on)}
 explore('normal');
 }
 </script>
