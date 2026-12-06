@@ -106,7 +106,7 @@ svg.showreac .reac{display:inline}
 .step h4{font:700 20px "Barlow Condensed",sans-serif;margin:0;line-height:28px}
 .step h4 small{font:500 14px Barlow,sans-serif;color:var(--mute);margin-left:6px}
 .kv{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.kv span{font-size:14px;padding:2px 10px;border:1px solid var(--line);border-radius:999px;background:#0f1a28}
+.kv>span{font-size:14px;padding:2px 10px;border:1px solid var(--line);border-radius:999px;background:#0f1a28}
 .kv b{font-weight:500;color:var(--mute);margin-right:4px}
 .step p{margin:4px 0 0}
 .step .warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(255,210,63,.1);border:1px solid rgba(255,210,63,.35)}
@@ -115,7 +115,9 @@ svg.showreac .reac{display:inline}
 .zonep{margin:0;font-size:17px}.zonep b{color:#ff8a80}.zonep span{color:var(--mute);font-size:14px}
 .chain .step:first-child .num{outline:3px solid var(--hp);outline-offset:2px}
 .orig{font:700 12px Barlow,sans-serif;color:#ff8a80;border:1px solid rgba(255,90,78,.45);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle;white-space:nowrap}
-.calm{color:var(--mute);font-size:15px;margin:4px 0 0;padding-left:40px}
+.okt{font:700 12px Barlow,sans-serif;color:var(--ok);border:1px solid rgba(61,220,132,.4);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+.chain .still .num{color:var(--ink)}.chain .still p{color:var(--mute)}
+.chain .kv .chip{margin-left:4px;padding:0 6px}
 </style>
 </head>
 <body>
@@ -391,7 +393,8 @@ svg.showreac .reac{display:inline}
 <script>
 {
 // Valeurs : bp/hp en bar relatifs, te/tc températures de saturation (°C), sh surchauffe (K),
-// sr sous-refroidissement (K), tref refoulement (°C), tch chambre (°C), voy voyant.
+// sr sous-refroidissement (K), tref refoulement (°C), tch chambre (°C), voy voyant,
+// tfs sortie du déshydrateur (°C) si elle diffère de la ligne liquide.
 // fx : effets visibles sur le schéma ; fan : ventilateur arrêté ('cond' | 'evap').
 const N={bp:2,te:-10,hp:15,tc:40,sh:6,sr:5,tref:75,tch:2,voy:'clair'};
 const F=[
@@ -432,7 +435,7 @@ const F=[
  sym:['BP haute.','Surchauffe nulle : du liquide revient au compresseur.','Aspiration et carter du compresseur givrés.','Refoulement anormalement froid, bruit de cognement possible (coup de liquide).'],
  act:['Arrêter rapidement : risque de casse des clapets.','Refixer le bulbe (position 4 h ou 8 h), le serrer et l\'isoler.','Régler la surchauffe du détendeur à 5–7 K.'],
  memo:'Surchauffe nulle + givre jusqu\'au compresseur = retour de liquide. Premier suspect : le bulbe.'},
-{id:'filtre',n:'Filtre déshydrateur colmaté',loc:'deshydrateur',v:{bp:1.2,te:-18,hp:15.5,tc:41,sh:15,sr:8,tref:92,tch:6,voy:'bulles'},fx:['givreFiltre','bulles'],
+{id:'filtre',n:'Filtre déshydrateur colmaté',loc:'deshydrateur',v:{bp:1.2,te:-18,hp:15.5,tc:41,sh:15,sr:8,tref:92,tch:6,voy:'bulles',tfs:28},fx:['givreFiltre','bulles'],
  sym:['BP basse, HP normale.','Surchauffe forte.','Sortie du filtre plus froide que l\'entrée, parfois givrée.','Bulles au voyant après le filtre, alors que le sous-refroidissement est bon.'],
  act:['Mesurer la température à l\'entrée et à la sortie du filtre : un écart de plus de 2 à 3 K confirme.','Remplacer le filtre (récupérer ou isoler le fluide), tirer au vide.'],
  memo:'Bulles au voyant + bon sous-refroidissement + filtre froid à la sortie = filtre bouché, pas manque de fluide.'},
@@ -460,8 +463,8 @@ const STEPS=[
  {k:'det',n:'Détente',w:'détendeur',c:'#3aa0ff'},
  {k:'evap',n:'Évaporation',w:'évaporateur',c:'#2fd3c0'}
 ];
-// RX : ce que chaque panne change à chaque étape. Les étapes sont rangées dans l'ordre où la panne
-// se propage : la zone en panne d'abord, puis ses conséquences. L'explication suit cet ordre.
+// RX : résumé de ce que chaque panne change à chaque étape (encadrés du schéma et carte « réactions »).
+// L'explication détaillée, élément par élément, est dans EX.
 const RX={
  manque:{
   cond:'Il y a peu de fluide à condenser : la HP baisse et il ne reste presque pas de liquide à sous-refroidir (1 K).',
@@ -562,22 +565,201 @@ function paint(f,showLoc){
   r.style.display=p?'':'none';if(p){r.setAttribute('cx',p[0]);r.setAttribute('cy',p[1]);r.setAttribute('r',p[2])}
   readings(v);reac(f,showLoc);
 }
-// Explication d'une panne : on part de la zone en panne, puis on suit ses conséquences (ordre de RX).
+// ─── Explication d'une panne, élément par élément ───
+// On part de la zone en panne, on suit ses conséquences, puis on fait le tour du reste du circuit.
 const ZONE={compresseur:'compresseur',condenseur:'condenseur',circuit:'tout le circuit (fuite)',deshydrateur:'filtre déshydrateur',detendeur:'détendeur',bulbe:'bulbe du détendeur',evaporateur:'évaporateur'};
-const SB=Object.fromEntries(STEPS.map(s=>[s.k,s]));
-function chain(rx){
-  const calm=STEPS.filter(s=>!rx[s.k]).map(s=>s.n.toLowerCase());
-  return `<ol class="steps chain">${Object.keys(rx).map((k,i)=>{const s=SB[k];return `<li class="step"><span class="num" style="background:${s.c}">${i+1}</span><div>
-   <h4>${s.n}<small>${s.w}</small>${i?'':'<span class="orig">zone en panne</span>'}</h4><p>${rx[k]}</p></div></li>`}).join('')}</ol>`+
-   (calm.length?`<p class="calm">Peu ou pas d'effet : ${calm.join(', ')}.</p>`:'');
+const EL={
+ compresseur:{n:'Compresseur',c:'#ff5a4e'},
+ pressostatHP:{n:'Pressostat HP',w:'sur le refoulement',c:'#ff5a4e'},
+ condenseur:{n:'Condenseur',w:'et son ventilateur',c:'#ff9a3c'},
+ bouteille:{n:'Bouteille liquide',c:'#ffc46b'},
+ deshydrateur:{n:'Déshydrateur',c:'#ffc46b'},
+ voyant:{n:'Voyant',c:'#ffc46b'},
+ detendeur:{n:'Détendeur',c:'#3aa0ff'},
+ evaporateur:{n:'Évaporateur',w:'et son ventilateur',c:'#3aa0ff'},
+ bulbe:{n:'Bulbe',w:'sortie évaporateur',c:'#2fd3c0'},
+ pressostatBP:{n:'Pressostat BP',w:'sur l\'aspiration',c:'#2fd3c0'},
+ regulation:{n:'Sonde et thermostat',w:'régulation',c:'#b08cff'}
+};
+// Mesures relevées sur chaque élément, comparées au fonctionnement normal (mêmes seuils que le panneau Mesures).
+function chips(k,f){
+  const v=f.v,tl=v.tc-v.sr,ta=v.te+v.sh,tn=N.tc-N.sr,r=+((v.hp+1)/(v.bp+1)).toFixed(1),rn=+((N.hp+1)/(N.bp+1)).toFixed(1),
+   c=(a,x,d='')=>`<span><b>${a}</b>${x}${d}</span>`,
+   air=(s,def,inlet)=>!s?def:/\d/.test(s)?`${inlet} → ${s.slice(4)}`:s.slice(4),tfs=v.tfs??tl;
+  return({
+   compresseur:[c('Aspiration',`${v.bp} bar · ${T(ta)}`),c('Refoulement',`${v.hp} bar · ${T(v.tref)}`,cmp(v.tref,N.tref,6)),c('Taux',`≈ ${r}`,cmp(r,rn,.6))],
+   pressostatHP:[c('HP',`${v.hp} bar`,cmp(v.hp,N.hp,1))],
+   condenseur:[c('Condensation',T(v.tc),cmp(v.tc,N.tc,2)),c('Sous-refroid.',`${v.sr} K`,cmp(v.sr,N.sr,1.5)),c('Air',air(f.airCond,'25 → 35 °C','25'))],
+   bouteille:[c('Liquide',`${v.hp} bar · ${T(tl)}`,cmp(tl,tn,2))],
+   deshydrateur:[c('Entrée',T(tl)),c('Sortie',T(tfs),cmp(tfs,tl,1.5))],
+   voyant:[c('Voyant',VOY[v.voy],v.voy==='clair'?'<span class="chip eq">=</span>':'<span class="chip up">!</span>')],
+   detendeur:[c('Pression',`${v.hp} → ${v.bp} bar`),c('Température',`${T(tl)} → ${T(v.te)}`)],
+   evaporateur:[c('Évaporation',T(v.te),cmp(v.te,N.te,2)),c('Air',air(f.airEvap,'+2 → −3 °C','+2'))],
+   bulbe:[c('Aspiration',T(ta)),c('Surchauffe',`${v.sh} K`,cmp(v.sh,N.sh,1.5))],
+   pressostatBP:[c('BP',`${v.bp} bar`,cmp(v.bp,N.bp,.3))],
+   regulation:[c('Chambre',T(v.tch),cmp(v.tch,N.tch,1)),c('Consigne',T(N.tch))]
+  })[k].join('');
+}
+// EX : pour chaque panne, tous les éléments du circuit dans l'ordre de l'explication.
+// [élément, explication, 1 si l'élément fonctionne normalement avec cette panne]
+const EX={
+ manque:[
+  ['bouteille',"Une fuite a fait perdre du fluide. La bouteille, qui sert de réserve de liquide, se vide la première : sa sortie n'est plus noyée dans le liquide, et de la vapeur part avec lui dans la ligne liquide."],
+  ['deshydrateur',"Il n'est pas en cause : pas d'écart de température entre son entrée et sa sortie. C'est ce qui permet d'écarter un filtre bouché, qui donne aussi des bulles au voyant.",1],
+  ['voyant',"Bulles en continu : c'est la vapeur venue de la bouteille presque vide. Le sous-refroidissement presque nul (1 K) confirme qu'il manque du liquide."],
+  ['detendeur',"Il reçoit un mélange de liquide et de vapeur. La vapeur prend de la place dans l'orifice : même grand ouvert, il laisse passer trop peu de liquide."],
+  ['evaporateur',"Sous-alimenté : le peu de liquide qui entre s'évapore dans les premiers tubes, le reste de l'évaporateur ne contient que de la vapeur qui se réchauffe. Moins de liquide qui bout, c'est moins de chaleur prise à l'air : la BP baisse (1,2 bar, évaporation à −18 °C) et le froid produit diminue."],
+  ['bulbe',"Il mesure −2 °C en sortie pour −18 °C d'évaporation : surchauffe 16 K au lieu de 6. Il ouvre le détendeur au maximum, sans effet : ce n'est pas l'ouverture qui manque, c'est le fluide."],
+  ['pressostatBP',"BP à 1,2 bar. Si la fuite continue, la BP atteint son seuil : il coupe le compresseur, qui repart dès que la pression remonte. La machine fait des cycles courts."],
+  ['compresseur',"Il aspire une vapeur chaude et peu dense : moins de fluide circule. Cette vapeur refroidit mal le moteur, qui chauffe : le refoulement monte à +95 °C au lieu de +75 °C. À la longue, l'huile se dégrade."],
+  ['pressostatHP',"HP basse (12,8 bar au lieu de 15) : aucun risque de coupure de ce côté."],
+  ['condenseur',"Il reçoit moins de vapeur à condenser : la condensation descend à +33 °C au lieu de +40 °C. Il ne reste presque plus de liquide en bas pour s'y refroidir : sous-refroidissement 1 K au lieu de 5."],
+  ['regulation',"La sonde lit +7 °C pour une consigne de +2 °C. Le thermostat demande du froid en permanence : le compresseur ne s'arrête plus, sauf sur le pressostat BP."]],
+ surcharge:[
+  ['condenseur',"Le fluide en trop ne tient plus dans la bouteille : il remonte et noie le bas du condenseur. Ces tubes pleins de liquide ne servent plus à condenser : la surface utile diminue, la condensation monte à +48 °C (18 bar au lieu de 15). Le liquide stocké a le temps de refroidir : sous-refroidissement 13 K au lieu de 5."],
+  ['bouteille',"Pleine à ras bord : elle ne peut plus absorber les variations de charge. C'est pour ça que le liquide reste dans le condenseur."],
+  ['pressostatHP',"HP à 18 bar : on se rapproche du seuil de coupure. Par forte chaleur dehors, il peut couper le compresseur."],
+  ['compresseur',"Il refoule contre une pression plus forte : il force, son intensité augmente et le refoulement monte à +85 °C au lieu de +75 °C."],
+  ['deshydrateur',"Il reçoit du liquide pur et bien sous-refroidi : même température à l'entrée et à la sortie.",1],
+  ['voyant',"Clair, sans bulles, car le liquide est très sous-refroidi. Attention : un voyant clair ne prouve pas que la charge est bonne.",1],
+  ['detendeur',"Pression d'entrée plus haute (18 bar) : à ouverture égale, il passerait plus de fluide. Il se referme un peu pour garder sa surchauffe."],
+  ['evaporateur',"Bien alimenté, un peu plus que d'habitude : la BP monte légèrement (2,3 bar, évaporation à −8 °C). Le froid produit reste correct."],
+  ['bulbe',"Surchauffe 5 K, dans la normale : le détendeur régule bien.",1],
+  ['pressostatBP',"BP 2,3 bar, à peine plus haute que la normale : pas de coupure.",1],
+  ['regulation',"La chambre est à la consigne (+2 °C) : le thermostat arrête et relance le compresseur normalement. La panne se voit aux pressions et à la consommation, pas à la température.",1]],
+ condSale:[
+  ['condenseur',"Poussière, feuilles ou graisse bouchent les ailettes : moins d'air passe et la chaleur s'évacue mal. Pour la rejeter quand même, le fluide doit être bien plus chaud que l'air : la condensation monte à +52 °C au lieu de +40 °C (19,5 bar). Le sous-refroidissement reste normal (5 K) : la charge est bonne, c'est l'échange côté air qui pèche."],
+  ['pressostatHP',"HP à 19,5 bar, proche du seuil. Aux heures chaudes, il peut couper le compresseur, qui repart une fois la pression redescendue."],
+  ['compresseur',"Il comprime jusqu'à 19,5 bar au lieu de 15 : il force, consomme plus et chauffe. Refoulement à +100 °C."],
+  ['bouteille',"Niveau normal, mais liquide plus chaud (+47 °C au lieu de +35 °C), car tout le condenseur est plus chaud."],
+  ['deshydrateur',"Rien d'anormal : même température à l'entrée et à la sortie.",1],
+  ['voyant',"Clair : le liquide reste sous-refroidi de 5 K.",1],
+  ['detendeur',"Il reçoit un liquide plus chaud. En se détendant, une plus grande part se vaporise tout de suite (vapeur flash) : il reste moins de liquide pour faire du froid dans l'évaporateur."],
+  ['evaporateur',"Avec un écart de pression plus grand, le compresseur débite moins : la BP remonte un peu (2,3 bar, −8 °C). Moins de débit et plus de vapeur flash : la puissance frigorifique baisse."],
+  ['bulbe',"Surchauffe normale (6 K) : le détendeur régule bien.",1],
+  ['pressostatBP',"BP 2,3 bar : pas de coupure.",1],
+  ['regulation',"La chambre tient difficilement (+3 °C pour +2 °C de consigne) : le compresseur tourne plus longtemps entre deux arrêts."]],
+ ventCond:[
+  ['condenseur',"Le ventilateur ne tourne plus (alimentation, condensateur, moteur ou hélice) : l'air ne circule presque plus à travers les ailettes. La chaleur n'est plus évacuée, la condensation grimpe vite : +56 °C, soit 22 bar."],
+  ['pressostatHP',"C'est lui qui protège la machine : la HP atteint son seuil et il coupe le compresseur. Selon le modèle, il se réarme seul (la machine repart puis recoupe, par à-coups) ou à la main (la machine reste arrêtée)."],
+  ['compresseur',"Écart BP / HP énorme : il force au maximum, refoulement brûlant (+108 °C). Sans pressostat HP, sa protection thermique finirait par couper."],
+  ['bouteille',"Niveau normal, liquide très chaud (+51 °C)."],
+  ['deshydrateur',"Rien d'anormal.",1],
+  ['voyant',"Clair : la charge est bonne.",1],
+  ['detendeur',"Liquide très chaud à l'entrée : beaucoup de vapeur flash en sortie, donc moins de froid produit."],
+  ['evaporateur',"Le compresseur débite moins avec un tel écart de pression : la BP remonte (2,4 bar, −7 °C) et la puissance frigorifique chute."],
+  ['bulbe',"Surchauffe normale (6 K).",1],
+  ['pressostatBP',"BP un peu haute (2,4 bar) : pas de coupure."],
+  ['regulation',"Entre les coupures HP, le froid ne suffit plus : la chambre monte à +4 °C."]],
+ givre:[
+  ['evaporateur',"La glace remplit l'espace entre les ailettes : l'air ne passe presque plus. Le fluide ne reçoit plus assez de chaleur pour s'évaporer : la pression d'évaporation baisse (1,2 bar, −18 °C). Plus il fait froid, plus la glace épaissit : la panne s'aggrave d'elle-même."],
+  ['bulbe',"Du liquide arrive jusqu'au bout de l'évaporateur : la vapeur sort presque sans surchauffe (2 K). Le bulbe sent une aspiration très froide (−16 °C)."],
+  ['detendeur',"Il voit une surchauffe trop faible et se referme. Mais l'évaporateur reçoit si peu de chaleur que même ce petit débit ne s'évapore pas en entier."],
+  ['pressostatBP',"BP basse (1,2 bar) : selon son réglage, il peut couper le compresseur."],
+  ['compresseur',"Il aspire une vapeur froide, presque pas surchauffée : la conduite d'aspiration givre. Risque de retour de liquide (coups de liquide). Refoulement bas : +62 °C."],
+  ['pressostatHP',"HP un peu basse (13,5 bar) : rien à signaler."],
+  ['condenseur',"Moins de chaleur prise dans la chambre, donc moins à rejeter : condensation à +35 °C au lieu de +40 °C."],
+  ['bouteille',"Niveau normal : la charge n'est pas en cause. Liquide un peu moins chaud (+30 °C), car la HP est plus basse."],
+  ['deshydrateur',"Rien d'anormal.",1],
+  ['voyant',"Clair : la charge est bonne. C'est ce qui distingue cette panne d'un manque de fluide, qui donne aussi une BP basse.",1],
+  ['regulation',"L'air ne traverse plus l'évaporateur : la chambre monte à +8 °C. Le thermostat demande du froid sans arrêt, le compresseur tourne… et fait encore plus de glace. Si le dégivrage ne se lance plus (horloge, résistance, sonde de fin de dégivrage), la glace s'accumule à chaque cycle."]],
+ ventEvap:[
+  ['evaporateur',"Le ventilateur ne souffle plus : l'air de la chambre ne traverse plus l'évaporateur. Le fluide ne reçoit presque plus de chaleur et ne s'évapore plus en entier : la pression d'évaporation chute (1 bar, −20 °C). Sans air qui passe, les ailettes se couvrent vite de givre."],
+  ['bulbe',"Surchauffe quasi nulle (1 K) : du liquide sort de l'évaporateur. Le bulbe est glacé (−19 °C)."],
+  ['detendeur',"Il se ferme pour retrouver de la surchauffe, mais sans air, même un petit débit ne s'évapore pas."],
+  ['pressostatBP',"BP très basse (1 bar) : il coupe souvent le compresseur. La machine démarre et s'arrête par courtes périodes."],
+  ['compresseur',"Du liquide arrive à l'aspiration : conduite givrée jusqu'au compresseur, refoulement froid (+58 °C). Les coups de liquide peuvent casser les clapets."],
+  ['pressostatHP',"HP basse (13,2 bar) : rien à signaler."],
+  ['condenseur',"Peu de chaleur à rejeter : condensation à +34 °C."],
+  ['bouteille',"Niveau normal. Liquide moins chaud (+29 °C), car la HP est basse."],
+  ['deshydrateur',"Rien d'anormal.",1],
+  ['voyant',"Clair : la charge est bonne.",1],
+  ['regulation',"Plus de soufflage dans la chambre : elle se réchauffe vite (+9 °C). Vérifier aussi ce qui commande le ventilateur : contact de porte, temporisation après dégivrage."]],
+ detFerme:[
+  ['detendeur',"Son passage est trop étroit : réglage trop fermé, tamis d'entrée encrassé, ou bulbe qui a perdu sa charge (capillaire coupé). Trop peu de fluide passe, et la pression chute très bas en aval."],
+  ['evaporateur',"Sous-alimenté : le peu de fluide qui entre s'évapore dans les premiers tubes, le reste ne voit que de la vapeur. La BP tombe à 0,8 bar (évaporation à −22 °C) et le froid produit baisse."],
+  ['bulbe',"Il mesure −2 °C en sortie pour −22 °C d'évaporation : surchauffe 20 K. Il pousse le détendeur à s'ouvrir, mais celui-ci est bouché ou bloqué. Si le capillaire est coupé, le bulbe n'a plus de pression : le détendeur reste fermé, quelle que soit la surchauffe."],
+  ['pressostatBP',"BP très basse (0,8 bar) : coupure possible, avec des cycles courts."],
+  ['compresseur',"Peu de vapeur, très surchauffée : le moteur est mal refroidi, refoulement à +100 °C."],
+  ['pressostatHP',"HP un peu basse (13 bar) : pas de risque."],
+  ['condenseur',"Le fluide qui ne passe pas au détendeur reste en amont : il s'accumule en bas du condenseur et s'y refroidit (sous-refroidissement 9 K). Peu de chaleur à rejeter : condensation à +35 °C."],
+  ['bouteille',"Pleine : le fluide est bien là, mais bloqué avant le détendeur."],
+  ['deshydrateur',"Pas d'écart de température entre l'entrée et la sortie : le blocage est plus loin, au détendeur.",1],
+  ['voyant',"Clair, sans bulles : le liquide est bien sous-refroidi. C'est la grande différence avec le manque de fluide, dont les symptômes côté BP sont proches.",1],
+  ['regulation',"La chambre ne descend pas (+7 °C) : le compresseur tourne en permanence, ou s'arrête sur le pressostat BP."]],
+ detOuvert:[
+  ['bulbe',"Il n'est plus serré contre la conduite d'aspiration : il mesure l'air ambiant, plus chaud, au lieu de la vapeur qui sort de l'évaporateur. Il croit la surchauffe trop forte."],
+  ['detendeur',"Il obéit au bulbe et s'ouvre en grand : il laisse passer plus de fluide que l'évaporateur ne peut en évaporer. Même effet si son réglage de surchauffe est trop faible."],
+  ['evaporateur',"Noyé : le liquide remplit tous les tubes et n'a pas le temps de s'évaporer en entier. La BP monte (2,6 bar, −6 °C). Le froid est produit, mais du liquide ressort."],
+  ['pressostatBP',"BP haute (2,6 bar) : aucune coupure."],
+  ['compresseur',"Il aspire du liquide : conduite d'aspiration et carter givrés, refoulement anormalement froid (+50 °C). Le liquide ne se comprime pas : coups de liquide, risque de casser les clapets. L'huile, diluée par le fluide, lubrifie mal."],
+  ['pressostatHP',"HP normale (14,5 bar).",1],
+  ['condenseur',"Condensation presque normale (+39 °C). Une partie de la charge est restée dans l'évaporateur : moins de liquide en bas, sous-refroidissement un peu faible (4 K)."],
+  ['bouteille',"Niveau plus bas : une partie du fluide est partie remplir l'évaporateur."],
+  ['deshydrateur',"Rien d'anormal.",1],
+  ['voyant',"Clair.",1],
+  ['regulation',"La chambre est à la consigne (+2 °C) : la panne ne se voit pas à la température. C'est ce qui la rend dangereuse : elle peut casser le compresseur sans prévenir."]],
+ filtre:[
+  ['deshydrateur',"Il est encrassé (saletés, boues, humidité absorbée) : le liquide passe difficilement et perd de la pression en le traversant. Une partie se vaporise dedans, ce qui le refroidit : la sortie est nettement plus froide que l'entrée (plus de 2 à 3 K d'écart), parfois givrée."],
+  ['voyant',"Placé après le filtre, il montre des bulles : c'est la vapeur créée dans le filtre. Pourtant, avant le filtre, le liquide est bien sous-refroidi (8 K)."],
+  ['detendeur',"Il reçoit un mélange au lieu de liquide pur : même grand ouvert, il laisse passer trop peu de liquide."],
+  ['evaporateur',"Sous-alimenté : la BP baisse (1,2 bar, −18 °C) et le froid produit diminue."],
+  ['bulbe',"Surchauffe forte (15 K) : il ouvre le détendeur au maximum, sans effet."],
+  ['pressostatBP',"BP basse : coupure possible si le filtre se bouche encore plus."],
+  ['compresseur',"Vapeur très surchauffée : moteur mal refroidi, refoulement chaud (+92 °C)."],
+  ['pressostatHP',"HP normale (15,5 bar).",1],
+  ['condenseur',"Le fluide retenu par le filtre s'accumule en amont : sous-refroidissement un peu haut (8 K)."],
+  ['bouteille',"Bien remplie : la charge est bonne, le fluide est retenu avant le filtre."],
+  ['regulation',"La chambre ne tient pas la consigne (+6 °C) : le compresseur tourne longtemps."]],
+ incond:[
+  ['condenseur',"De l'air est entré dans le circuit, souvent après une intervention mal tirée au vide. L'air ne se condense pas : il reste piégé dans le condenseur et occupe de la surface. Sa pression s'ajoute à celle du fluide : le manomètre lit 19 bar au lieu de 15, et l'aiguille oscille."],
+  ['pressostatHP',"Il voit la pression totale, fluide plus air : 19 bar, proche de la coupure."],
+  ['compresseur',"Il comprime contre une HP plus forte : refoulement chaud (+95 °C), intensité en hausse."],
+  ['bouteille',"Le sous-refroidissement, calculé à partir de la HP lue (+50 °C), paraît très élevé (12 K). Mais le liquide est à +38 °C, presque normal : c'est la HP qui est faussée, pas la charge."],
+  ['deshydrateur',"L'air entre souvent avec de l'humidité : le filtre s'en charge. À changer lors de la réparation."],
+  ['voyant',"Clair. Si la pastille vire au jaune, de l'humidité est entrée avec l'air.",1],
+  ['detendeur',"Il reçoit un liquide à +38 °C : fonctionnement presque normal.",1],
+  ['evaporateur',"BP à peine haute (2,2 bar, −9 °C) : le compresseur débite un peu moins à cause de la HP élevée."],
+  ['bulbe',"Surchauffe normale (6 K).",1],
+  ['pressostatBP',"Rien à signaler.",1],
+  ['regulation',"Chambre presque à la consigne (+3 °C) : la panne se voit surtout aux pressions et à la consommation."]],
+ compresseur:[
+  ['compresseur',"Les clapets ne sont plus étanches : à chaque tour, une partie du gaz comprimé repasse côté aspiration. Le compresseur brasse du gaz sans le pousser vers le condenseur : taux de compression ≈ 3 au lieu de 5. Ce gaz qui fait des allers-retours s'échauffe : carter et refoulement chauds (+95 °C), alors que l'intensité est faible."],
+  ['pressostatHP',"HP basse (11,5 bar) : rien à signaler."],
+  ['condenseur',"Il reçoit moins de vapeur : condensation à +29 °C seulement. Sous-refroidissement un peu faible (3 K)."],
+  ['bouteille',"Niveau normal : la charge n'est pas en cause. Liquide moins chaud (+26 °C), car la HP est basse."],
+  ['deshydrateur',"Rien d'anormal.",1],
+  ['voyant',"Clair.",1],
+  ['detendeur',"Faible écart de pression entre son entrée et sa sortie (11,5 → 3 bar) : il a moins de force pour faire passer le fluide, le débit baisse."],
+  ['evaporateur',"Le compresseur aspire mal : la vapeur s'accumule et la BP reste haute (3 bar, évaporation à −3 °C). L'écart de température avec l'air de la chambre devient trop faible : peu de froid produit."],
+  ['bulbe',"Surchauffe un peu haute (8 K)."],
+  ['pressostatBP',"BP haute (3 bar) : pas de coupure."],
+  ['regulation',"La chambre ne descend pas (+8 °C) : le compresseur tourne sans arrêt."]],
+ humidite:[
+  ['detendeur',"En traversant le détendeur, le fluide passe brusquement à −20 °C. L'eau qu'il transporte gèle dans l'orifice et le bouche. À l'arrêt, la glace fond et la machine repart, jusqu'au bouchage suivant. Le corps du détendeur givre."],
+  ['evaporateur',"Pendant les bouchages, il ne reçoit presque plus de fluide : la BP chute (jusqu'à 1 bar, −20 °C), puis remonte quand la glace fond. La BP fait des dents de scie."],
+  ['bulbe',"Surchauffe forte pendant les bouchages (14 K) : il ouvre le détendeur en grand, sans effet tant que la glace bouche l'orifice."],
+  ['pressostatBP',"La chute de BP peut le faire couper : arrêts et redémarrages irréguliers."],
+  ['compresseur',"Vapeur surchauffée : refoulement chaud (+90 °C). Avec la chaleur et l'huile, l'eau forme des acides qui attaquent l'isolant des bobinages : à terme, le moteur peut griller."],
+  ['pressostatHP',"HP un peu basse (13,5 bar) : rien à signaler."],
+  ['condenseur',"Peu de fluide circule : condensation à +35 °C. Le liquide retenu en amont augmente un peu le sous-refroidissement (7 K)."],
+  ['bouteille',"Niveau normal : la charge n'est pas en cause. Liquide moins chaud (+28 °C), car la HP est plus basse."],
+  ['deshydrateur',"Il est saturé d'eau et n'en retient plus. Il faut le changer, parfois plusieurs fois, et tirer un vide poussé."],
+  ['voyant',"La pastille vire au jaune (elle est verte quand le fluide est sec) : c'est la preuve qu'il y a de l'eau dans le circuit."],
+  ['regulation',"La chambre monte (+6 °C) pendant les bouchages, puis redescend : température en dents de scie."]]
+};
+function chain(f){
+  return `<ol class="steps chain">${EX[f.id].map(([k,t,ok],i)=>{const e=EL[k];return `<li class="step${ok?' still':''}"><span class="num" style="background:${ok?'#3a4b5e':e.c}">${i+1}</span><div>
+   <h4>${e.n}${e.w?`<small>${e.w}</small>`:''}${i?ok?'<span class="okt">normal</span>':'':'<span class="orig">zone en panne</span>'}</h4>
+   <div class="kv">${chips(k,f)}</div><p>${t}</p></div></li>`}).join('')}</ol>`;
 }
 function explain(f){
-  const rx=RX[f.id],end=`<h3>Vérifications et remède</h3><ul>${li(f.act)}</ul>
+  const end=`<h3>Vérifications et remède</h3><ul>${li(f.act)}</ul>
   <div class="memo"><b>À retenir :</b> ${f.memo}</div>`;
-  if(!rx)return `<h2>${f.n}</h2>
+  if(!EX[f.id])return `<h2>${f.n}</h2>
   <div class="cols"><div><h3>Ce qu'on constate</h3><ul>${li(f.sym)}</ul></div><div><h3>Pourquoi</h3><p style="margin:0">${f.why}</p></div></div>`+end;
   return `<h2>${f.n}</h2><p class="zonep">Zone en panne : <b>${ZONE[f.loc]}</b> <span>(cercle rouge sur le schéma)</span></p>
-  <h3>Étape par étape</h3><p class="hint" style="margin:0 0 6px">On part de la zone en panne, puis on suit ce que ça change dans le reste du circuit.</p>${chain(rx)}
+  <h3>Élément par élément</h3><p class="hint" style="margin:0 0 6px">On part de la zone en panne, on suit ses conséquences, puis on fait le tour du reste du circuit. Les flèches comparent chaque mesure au fonctionnement normal.</p>${chain(f)}
   <h3>Ce qu'on constate</h3><ul>${li(f.sym)}</ul>`+end;
 }
 
