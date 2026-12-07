@@ -50,7 +50,12 @@ button.bad{background:rgba(255,90,78,.18);border-color:var(--hp);color:#ff9d94}
 .fx{display:none}.fx.show{display:inline}
 .ring{fill:none;stroke:var(--hp);stroke-width:4;stroke-dasharray:10 7;animation:spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.flow,.air,.ring{animation:none}}
+.oil{fill:none;stroke:#d4a537;stroke-width:3;stroke-dasharray:3 6;stroke-linecap:round;animation:oilrun 2.4s linear infinite}
+@keyframes oilrun{to{stroke-dashoffset:-36}}
+.oil.stop{animation:none;stroke:#5b6676}
+.noflow .flow{animation-play-state:paused;opacity:.4}
+.dim{opacity:.22}
+@media(prefers-reduced-motion:reduce){.flow,.air,.ring,.oil{animation:none}}
 .side{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .gauges{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -58,7 +63,7 @@ button.bad{background:rgba(255,90,78,.18);border-color:var(--hp);color:#ff9d94}
 .g-val{font:700 22px "Barlow Condensed",sans-serif;text-anchor:middle}
 .g-sub{font:500 12px Barlow,sans-serif;fill:var(--mute);text-anchor:middle}
 .g-tick{font:500 10px Barlow,sans-serif;fill:#7f93a8;text-anchor:middle}
-.reads{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font-size:15px}
+.reads{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:15px}
 .reads .k{color:var(--mute)}
 .reads .v{font-weight:700;text-align:right;white-space:nowrap}
 .chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;border:1px solid var(--line)}
@@ -124,7 +129,7 @@ svg.showreac .reac{display:inline}
 <div class="band">
   <div class="top"><a class="back" href="./">← Schéma du circuit</a></div>
   <h1>Simulation de pannes</h1>
-  <p class="sub">Injectez une panne dans le circuit et lisez les symptômes comme au manifold : basse et haute pression, surchauffe, sous-refroidissement, température de refoulement, voyant, givre. En mode Diagnostic, c'est à vous de trouver la panne.</p>
+  <p class="sub">Injectez une panne dans le circuit et lisez les symptômes comme au manifold : basse et haute pression, surchauffe, sous-refroidissement, température de refoulement, voyant, givre, mais aussi le comportement du compresseur, le niveau d'huile et ce que lisent les deux sondes. En mode Diagnostic, c'est à vous de trouver la panne.</p>
   <div class="bar">
     <div class="modes" role="tablist">
       <button id="mExp" class="on" type="button" role="tab" aria-selected="true">Explorer une panne</button>
@@ -172,9 +177,11 @@ svg.showreac .reac{display:inline}
     <!-- Capillaire du bulbe -->
     <line x1="305" y1="118" x2="596" y2="596" stroke="#7f93a8" stroke-width="1.5" stroke-dasharray="3 5"/>
 
-    <!-- Régulation : sonde → thermostat → compresseur -->
-    <path class="wire" d="M40 446V655H520V262"/>
-    <path class="wire" d="M510 222H522V158L572 144"/>
+    <!-- Régulation : sondes → thermostat → électrovanne ; pressostats → compresseur (pump-down) -->
+    <path class="wire" d="M40 446V655H496V262"/>
+    <path class="wire" d="M510 230H700V586"/>
+    <path class="wire" d="M500 56H540L568 83"/>
+    <path class="wire" d="M690 56H660L632 83"/>
 
     <!-- Étiquettes P / T -->
     <g class="tag"><rect x="770" y="36" width="180" height="50" rx="9" stroke="var(--hp)"/><text class="t1" x="784" y="56">Refoulement · vapeur</text><text class="t2" id="tRef" x="784" y="77" fill="#ff8a80">15 bar · +75 °C</text></g>
@@ -182,14 +189,22 @@ svg.showreac .reac{display:inline}
     <g class="tag"><rect x="284" y="556" width="200" height="50" rx="9" stroke="var(--bp)"/><text class="t1" x="298" y="576">Sortie détendeur · mélange</text><text class="t2" id="tMel" x="298" y="597" fill="#7cc0ff">2 bar · −10 °C</text></g>
     <g class="tag"><rect x="34" y="150" width="180" height="50" rx="9" stroke="var(--vap)"/><text class="t1" x="48" y="170">Aspiration · vapeur</text><text class="t2" id="tAsp" x="48" y="191" fill="var(--vap)">2 bar · −4 → 0 °C</text></g>
 
+    <!-- Séparateur d'huile (réserve d'huile) et retour d'huile vers le carter -->
+    <g class="cp" data-id="separateur">
+      <path class="oil" id="oilRet" d="M850 154V164H648L627 142"/>
+      <rect class="body" x="833" y="92" width="34" height="62" rx="13" fill="#1b2533" stroke="#cfd8e2" stroke-width="2.5"/>
+      <path d="M836 132H864V141A13 13 0 0 1 851 152H849A13 13 0 0 1 836 141Z" fill="#d4a537"/>
+    </g>
+    <text class="lbl" x="850" y="192" text-anchor="middle">Séparateur d'huile</text>
+
     <!-- Compresseur -->
     <g class="cp" data-id="compresseur">
       <circle class="body" cx="600" cy="110" r="42" fill="#1b2533" stroke="#e9eef4" stroke-width="4"/>
       <circle cx="600" cy="110" r="26" fill="none" stroke="var(--hp)" stroke-width="4"/>
       <path d="M592 96L614 110L592 124z" fill="var(--hp)"/>
     </g>
-    <text class="lbl" x="600" y="180" text-anchor="middle">Compresseur</text>
-    <text class="lbl s" x="600" y="200" text-anchor="middle">+ énergie du moteur</text>
+    <text class="lbl" x="600" y="188" text-anchor="middle">Compresseur</text>
+    <text class="lbl s" x="600" y="208" text-anchor="middle">+ énergie du moteur</text>
 
     <!-- Pressostats -->
     <g class="cp" data-id="pressostatHP">
@@ -206,12 +221,13 @@ svg.showreac .reac{display:inline}
     </g>
     <text class="lbl s" x="478" y="140" text-anchor="middle">Pressostat BP</text>
 
-    <!-- Sonde d'ambiance (reprise d'air de l'évaporateur) -->
-    <g class="cp" data-id="sonde">
+    <!-- Sonde 1 : sonde d'ambiance (reprise d'air de l'évaporateur) -->
+    <g class="cp" data-id="sonde" id="gSonde1">
       <line x1="40" y1="398" x2="40" y2="446" stroke="#b08cff" stroke-width="3"/>
       <rect class="body" x="31" y="388" width="18" height="30" rx="9" fill="#1d1830" stroke="#b08cff" stroke-width="2.5"/>
     </g>
-    <text class="lbl s" x="40" y="476" text-anchor="middle">Sonde</text>
+    <text class="lbl s" x="52" y="500">Sonde 1</text>
+    <text class="lbl s" x="52" y="518">ambiance</text>
 
     <!-- Thermostat -->
     <g class="cp" data-id="thermostat">
@@ -220,7 +236,9 @@ svg.showreac .reac{display:inline}
       <text x="470" y="226" text-anchor="middle" fill="#3ddc84" font-size="16" font-weight="700">+2.0</text>
       <circle cx="456" cy="248" r="5" fill="#b08cff"/><circle cx="484" cy="248" r="5" fill="#7f93a8"/>
     </g>
-    <text class="lbl s" x="470" y="288" text-anchor="middle">Thermostat</text>
+    <text class="lbl s" x="470" y="190" text-anchor="middle">Thermostat</text>
+    <text class="lbl s" x="452" y="280" style="font-size:13px;font-weight:700;fill:#b08cff">S2</text>
+    <text class="lbl s" x="502" y="280" style="font-size:13px;font-weight:700;fill:#b08cff">S1</text>
 
     <!-- Bulbe -->
     <g class="cp" data-id="bulbe">
@@ -268,17 +286,27 @@ svg.showreac .reac{display:inline}
 
     <!-- Déshydrateur -->
     <g class="cp" data-id="deshydrateur">
-      <rect class="body" x="818" y="604" width="74" height="32" rx="8" fill="#1b2533" stroke="#cfd8e2" stroke-width="2.5"/>
-      <line x1="835" y1="608" x2="835" y2="632" stroke="#7f93a8" stroke-width="2"/><line x1="875" y1="608" x2="875" y2="632" stroke="#7f93a8" stroke-width="2"/>
+      <rect class="body" x="853" y="604" width="74" height="32" rx="8" fill="#1b2533" stroke="#cfd8e2" stroke-width="2.5"/>
+      <line x1="870" y1="608" x2="870" y2="632" stroke="#7f93a8" stroke-width="2"/><line x1="910" y1="608" x2="910" y2="632" stroke="#7f93a8" stroke-width="2"/>
     </g>
-    <text class="lbl" x="855" y="666" text-anchor="middle">Déshydrateur</text>
+    <text class="lbl" x="896" y="666" text-anchor="middle">Déshydrateur</text>
 
     <!-- Voyant -->
     <g class="cp" data-id="voyant">
-      <circle class="body" cx="730" cy="620" r="17" fill="#1b2533" stroke="#cfd8e2" stroke-width="2.5"/>
-      <circle cx="730" cy="620" r="8" fill="#3ddc84"/>
+      <circle class="body" cx="780" cy="620" r="17" fill="#1b2533" stroke="#cfd8e2" stroke-width="2.5"/>
+      <circle cx="780" cy="620" r="8" fill="#3ddc84"/>
     </g>
-    <text class="lbl" x="730" y="666" text-anchor="middle">Voyant</text>
+    <text class="lbl" x="778" y="666" text-anchor="middle">Voyant</text>
+
+    <!-- Électrovanne liquide (bobine commandée par le thermostat) -->
+    <g class="cp" data-id="electrovanne">
+      <line x1="700" y1="602" x2="700" y2="606" stroke="#cfd8e2" stroke-width="2.5"/>
+      <rect x="689" y="586" width="22" height="16" rx="2" fill="#1d1830" stroke="#b08cff" stroke-width="2"/>
+      <line x1="689" y1="602" x2="711" y2="586" stroke="#b08cff" stroke-width="2"/>
+      <rect class="body" x="682" y="606" width="36" height="28" rx="7" fill="#1b2533" stroke="#cfd8e2" stroke-width="2.5"/>
+      <path d="M688 611L700 620L688 629zM712 611L700 620L712 629z" fill="#cfd8e2"/>
+    </g>
+    <text class="lbl" x="700" y="694" text-anchor="middle">Électrovanne</text>
 
     <!-- Détendeur -->
     <g class="cp" data-id="detendeur">
@@ -304,16 +332,29 @@ svg.showreac .reac{display:inline}
     <text class="lbl air" x="148" y="360" text-anchor="end" fill="#ffb35c">Air +2 °C</text>
     <text class="lbl air" x="310" y="360" fill="#4fc3f7" id="aEvapOut">Air −3 °C</text>
     <text class="lbl s" x="245" y="546">chaleur absorbée</text>
+
+    <!-- Sonde 2 : sonde d'évaporateur (fin de dégivrage), enfoncée dans les ailettes -->
+    <g id="gSonde2">
+      <path class="wire" d="M222 485H446V262"/>
+      <g class="cp" data-id="sondeEvap">
+        <rect class="body" x="192" y="479" width="30" height="12" rx="6" fill="#1d1830" stroke="#b08cff" stroke-width="2.5"/>
+      </g>
+    </g>
+    <text class="lbl s" x="312" y="510">Sonde 2 (évap.)</text>
       <!-- Effets de panne -->
     <g class="fx" data-fx="sale"><rect x="913" y="233" width="134" height="184" rx="12" fill="url(#hatch)" opacity=".8"/><text class="lbl s" x="980" y="440" text-anchor="middle" fill="#c9a36b">ailettes encrassées</text></g>
     <g class="fx" data-fx="noyé"><rect x="913" y="340" width="134" height="77" rx="10" fill="#ff9a3c" opacity=".55"/><text class="lbl s" x="1058" y="410">liquide accumulé</text></g>
     <g class="fx" data-fx="givreEvap"><rect x="156" y="296" width="148" height="228" rx="16" fill="rgba(230,242,255,.6)" stroke="#f4f9ff" stroke-width="4" stroke-dasharray="3 4"/><text class="lbl" x="230" y="416" text-anchor="middle" fill="#0b1726">GLACE</text></g>
     <g class="fx" data-fx="givreAsp"><path d="M230 300V110H558" fill="none" stroke="rgba(244,249,255,.9)" stroke-width="16" stroke-linecap="round" stroke-dasharray="2 7"/></g>
     <g class="fx" data-fx="givreComp"><circle cx="600" cy="110" r="50" fill="none" stroke="rgba(244,249,255,.95)" stroke-width="8" stroke-dasharray="3 6"/><text class="lbl s" x="600" y="222" text-anchor="middle" fill="#e6f2ff">carter givré</text></g>
-    <g class="fx" data-fx="givreFiltre"><rect x="816" y="602" width="38" height="36" rx="8" fill="rgba(244,249,255,.75)"/><path d="M816 620H770" stroke="rgba(244,249,255,.9)" stroke-width="14" stroke-dasharray="2 6"/><text class="lbl s" x="855" y="590" text-anchor="middle" fill="#e6f2ff">sortie froide</text></g>
+    <g class="fx" data-fx="givreFiltre"><rect x="851" y="602" width="38" height="36" rx="8" fill="rgba(244,249,255,.75)"/><path d="M851 620H798" stroke="rgba(244,249,255,.9)" stroke-width="14" stroke-dasharray="2 6"/><text class="lbl s" x="890" y="590" text-anchor="middle" fill="#e6f2ff">sortie froide</text></g>
     <g class="fx" data-fx="givreDet"><rect x="561" y="590" width="78" height="60" rx="12" fill="none" stroke="rgba(244,249,255,.95)" stroke-width="6" stroke-dasharray="3 5"/></g>
-    <g class="fx" data-fx="bulles" fill="#fff"><circle cx="724" cy="616" r="3"/><circle cx="734" cy="623" r="2.5"/><circle cx="728" cy="626" r="2"/><circle cx="736" cy="613" r="2"/></g>
-    <g class="fx" data-fx="humide"><circle cx="730" cy="620" r="8" fill="#ffd23f"/></g>
+    <g class="fx" data-fx="bulles" fill="#fff"><circle cx="774" cy="616" r="3"/><circle cx="784" cy="623" r="2.5"/><circle cx="778" cy="626" r="2"/><circle cx="786" cy="613" r="2"/></g>
+    <g class="fx" data-fx="humide"><circle cx="780" cy="620" r="8" fill="#ffd23f"/></g>
+    <g class="fx" data-fx="sepPlein"><path d="M836 96H864V141A13 13 0 0 1 851 152H849A13 13 0 0 1 836 141Z" fill="#d4a537"/></g>
+    <g class="fx" data-fx="givreBas"><rect x="156" y="430" width="148" height="94" rx="14" fill="rgba(230,242,255,.5)" stroke="#f4f9ff" stroke-width="3" stroke-dasharray="3 4"/><text class="lbl s" x="262" y="452" text-anchor="middle" fill="#0b1726" style="font-weight:700">glace</text></g>
+    <g class="fx" data-fx="sondeSouff"><line x1="404" y1="424" x2="404" y2="398" stroke="#ff8a80" stroke-width="2.5"/><rect x="395" y="424" width="18" height="30" rx="9" fill="#1d1830" stroke="#ff8a80" stroke-width="2.5"/></g>
+    <g class="fx" data-fx="sondeEvapPend"><path d="M222 485C236 500 220 520 200 532" fill="none" stroke="#b08cff" stroke-width="2.5" stroke-dasharray="6 5"/><rect x="172" y="528" width="30" height="12" rx="6" fill="#1d1830" stroke="#ff8a80" stroke-width="2.5"/></g>
 
     <!-- Réactions à chaque étape (case « Afficher les réactions ») -->
     <g class="reac" id="reac">
@@ -395,13 +436,16 @@ svg.showreac .reac{display:inline}
 // Valeurs : bp/hp en bar relatifs, te/tc températures de saturation (°C), sh surchauffe (K),
 // sr sous-refroidissement (K), tref refoulement (°C), tch chambre (°C), voy voyant,
 // tfs sortie du déshydrateur (°C) si elle diffère de la ligne liquide.
+// Champs facultatifs (sinon valeur normale) : cyc comportement du compresseur, oil niveau d'huile du carter,
+// ret ligne de retour d'huile, ev électrovanne, taff afficheur du régulateur (sonde 1), sev sonde 2 (°C).
+// noflow : circuit à l'arrêt ; key : indice clé pour le tableau récapitulatif.
 // fx : effets visibles sur le schéma ; fan : ventilateur arrêté ('cond' | 'evap').
 const N={bp:2,te:-10,hp:15,tc:40,sh:6,sr:5,tref:75,tch:2,voy:'clair'};
 const F=[
 {id:'normal',n:'Fonctionnement normal',v:N,fx:[],loc:null,
- sym:['BP ≈ 2 bar (−10 °C), HP ≈ 15 bar (+40 °C).','Surchauffe 5 à 7 K, sous-refroidissement 4 à 7 K.','Voyant clair, refoulement ≈ +75 °C, chambre à la consigne.'],
+ sym:['BP ≈ 2 bar (−10 °C), HP ≈ 15 bar (+40 °C).','Surchauffe 5 à 7 K, sous-refroidissement 4 à 7 K.','Voyant clair, refoulement ≈ +75 °C, chambre à la consigne.','Compresseur qui s\'arrête et repart normalement (pump-down), niveau d\'huile correct, retour d\'huile tiède par à-coups.','Sonde 1 = température de la chambre ; sonde 2 proche de l\'évaporation (≈ −9 °C).'],
  why:'C\'est la référence : chaque panne se lit par comparaison avec ces valeurs.',
- act:['Relever BP, HP, température d\'aspiration (au bulbe) et de ligne liquide.','Calculer surchauffe et sous-refroidissement.'],
+ act:['Relever BP, HP, température d\'aspiration (au bulbe) et de ligne liquide.','Calculer surchauffe et sous-refroidissement.','Regarder le voyant d\'huile du compresseur et toucher la ligne de retour d\'huile.','Comparer l\'afficheur du régulateur à un thermomètre dans la chambre, et la sonde 2 à la température d\'évaporation.'],
  memo:'Surchauffe = T aspiration − T évaporation. Sous-refroidissement = T condensation − T ligne liquide.'},
 {id:'manque',n:'Manque de fluide (fuite)',loc:'circuit',v:{bp:1.2,te:-18,hp:12.8,tc:33,sh:16,sr:1,tref:95,tch:7,voy:'bulles'},fx:['bulles'],
  sym:['BP basse et HP basse.','Surchauffe forte, sous-refroidissement presque nul.','Bulles au voyant.','Refoulement très chaud, la chambre n\'atteint pas la consigne, le compresseur ne s\'arrête plus.'],
@@ -450,16 +494,40 @@ const F=[
 {id:'humidite',n:'Humidité dans le circuit',loc:'detendeur',v:{bp:1.0,te:-20,hp:13.5,tc:35,sh:14,sr:7,tref:90,tch:6,voy:'humide'},fx:['givreDet','humide'],
  sym:['BP qui chute par moments, puis remonte.','Surchauffe forte pendant les chutes.','Pastille du voyant jaune (humide).','Givre ou glace au niveau du détendeur.'],
  act:['Remplacer le filtre déshydrateur (éventuellement plusieurs fois).','Tirer un vide poussé et long.','Rechercher l\'origine : circuit ouvert trop longtemps, huile humide.'],
- memo:'Pastille jaune + BP en dents de scie + givre au détendeur = humidité.'}
+ memo:'Pastille jaune + BP en dents de scie + givre au détendeur = humidité.'},
+{id:'evFermee',n:'Électrovanne liquide restée fermée',loc:'electrovanne',v:{bp:0.3,te:-27,hp:12,tc:31,sh:25,sr:8,tref:80,tch:9,voy:'clair',cyc:'arrêté sur BP',ev:'fermée'},fx:[],noflow:1,airEvap:'Air non refroidi',key:'arrêt sur BP, voyant clair',
+ sym:['Le compresseur s\'arrête sur le pressostat BP quelques secondes après chaque démarrage, puis reste arrêté.','Relevé pendant ces quelques secondes : BP qui s\'effondre (0,3 bar), surchauffe très forte.','Voyant plein et clair, sous-refroidissement un peu haut : le liquide est là, mais il ne passe pas.','La chambre se réchauffe alors que le régulateur demande du froid.'],
+ act:['Vérifier que le régulateur demande bien du froid (pictogramme ou relais « froid » actif).','Mesurer la tension aux bornes de la bobine : absente → remonter vers le régulateur et le câblage.','Tension présente : poser un tournevis sur la bobine (il doit être attiré), puis mesurer la bobine débranchée à l\'ohmmètre (coupée = résistance infinie).','Remplacer la bobine (même tension que l\'ancienne) ou le mécanisme de la vanne.'],
+ memo:'BP qui s\'effondre dès le démarrage + voyant clair + chambre chaude = électrovanne liquide restée fermée. On commence par la bobine.'},
+{id:'evFuit',n:'Électrovanne qui fuit (pump-down impossible)',loc:'electrovanne',v:{bp:2,te:-10,hp:15,tc:40,sh:6,sr:5,tref:75,tch:0,voy:'clair',cyc:'redémarre à l\'arrêt',ev:'fuit à l\'arrêt'},fx:[],key:'cycles courts à l\'arrêt',
+ sym:['En marche, toutes les mesures sont normales.','Quand le thermostat a coupé, la BP remonte : le pressostat BP relance le compresseur pour quelques secondes, encore et encore.','La chambre peut descendre sous la consigne.','À l\'arrêt, on voit encore du liquide passer au voyant.'],
+ act:['À l\'arrêt, vérifier que la bobine n\'est plus alimentée : si elle l\'est encore, la panne vient du régulateur ou du câblage.','Bobine coupée mais fluide qui passe : vérifier le sens de montage (flèche dans le sens du fluide).','Nettoyer le siège ou remplacer l\'électrovanne (circuit isolé, fluide récupéré).'],
+ memo:'Mesures normales en marche, mais le compresseur redémarre sans cesse pendant l\'arrêt = l\'électrovanne ne ferme pas : le pump-down ne se fait pas.'},
+{id:'huile',n:'Retour d\'huile bloqué (séparateur)',loc:'separateur',v:{bp:2,te:-10,hp:15,tc:40,sh:6,sr:5,tref:80,tch:2,voy:'clair',cyc:'coupures huile',oil:'bas',ret:'froid en permanence'},fx:['sepPlein','retStop'],key:'huile basse, retour froid',
+ sym:['Pressions, surchauffe et sous-refroidissement normaux.','Niveau d\'huile bas au voyant du carter, parfois invisible.','Ligne de retour d\'huile froide en permanence (normalement, elle chauffe par à-coups).','Compresseur bruyant qui chauffe ; sur un semi-hermétique, coupures par le pressostat différentiel d\'huile.'],
+ act:['Toucher la ligne de retour d\'huile : elle doit chauffer par à-coups, chaque fois que le flotteur s\'ouvre.','Froide en permanence : flotteur bloqué ou filtre du retour bouché → réparer ou remplacer le séparateur.','Ne pas rajouter d\'huile avant d\'avoir libéré celle qui est piégée : une fois réparé, il y en aurait trop.','Contrôler l\'état du compresseur (bruit, intensité) : un manque d\'huile prolongé a pu l\'abîmer.'],
+ memo:'Pressions normales mais huile basse au carter + retour d\'huile toujours froid = l\'huile reste bloquée dans le séparateur.'},
+{id:'sondeAmb',n:'Sonde d\'ambiance dans le soufflage',loc:'sonde',v:{bp:2,te:-10,hp:15,tc:40,sh:6,sr:5,tref:75,tch:6,taff:2,voy:'clair',cyc:'cycles courts'},fx:['sondeSouff'],key:'afficheur ≠ chambre',
+ sym:['Pressions, surchauffe et sous-refroidissement normaux.','L\'afficheur du régulateur montre la consigne (+2 °C), mais un thermomètre au milieu de la chambre lit +6 °C.','Cycles courts : le froid s\'arrête et repart toutes les quelques minutes.','La sonde 1 est fixée dans l\'air froid qui sort de l\'évaporateur.'],
+ act:['Comparer l\'afficheur avec un thermomètre de contrôle placé au milieu de la chambre, loin de l\'évaporateur.','Déplacer la sonde dans la reprise d\'air : devant l\'entrée d\'air de l\'évaporateur, loin de la porte et de l\'éclairage.','Si elle est bien placée et que l\'écart persiste : mesurer la sonde à l\'ohmmètre (dérive) et vérifier le décalage de mesure réglé dans le régulateur.'],
+ memo:'Afficheur à la consigne mais chambre chaude, pressions normales = la sonde 1 ne mesure pas au bon endroit.'},
+{id:'sondeEvap',n:'Sonde de dégivrage décrochée',loc:'sondeEvap',v:{bp:1.5,te:-15,hp:14,tc:37,sh:3,sr:5,tref:66,tch:5,voy:'clair',cyc:'tourne longtemps',sev:-6},fx:['givreBas','sondeEvapPend'],airEvap:'Air −6 °C',key:'sonde 2 ≠ évap., glace en bas',
+ sym:['BP un peu basse (1,5 bar), surchauffe faible.','Glace en bas de l\'évaporateur, qui augmente d\'un dégivrage à l\'autre.','La sonde 2 lit −6 °C en marche, alors que l\'évaporation est à −15 °C : elle ne touche plus les ailettes.','Les dégivrages se terminent au bout de quelques minutes.'],
+ act:['Lire la sonde 2 sur l\'afficheur et la comparer à la température d\'évaporation (manifold) : en marche, l\'écart doit être faible.','Faire un dégivrage complet, à la main si besoin, jusqu\'à ce que toute la batterie soit propre.','Remettre la sonde entre les ailettes, en bas côté entrée d\'air, loin des résistances, et la fixer solidement.','Surveiller ensuite un cycle de dégivrage complet.'],
+ memo:'Glace qui revient à chaque dégivrage + sonde 2 bien plus chaude que l\'évaporation = sonde de fin de dégivrage décrochée ou mal placée.'}
 ];
+// Comportement du compresseur et indice clé des pannes existantes (le reste est normal).
+const CYC={manque:"ne s'arrête plus",condSale:'tourne longtemps',ventCond:'coupures HP',givre:"ne s'arrête plus",ventEvap:'coupures BP',detFerme:"ne s'arrête plus",filtre:'tourne longtemps',compresseur:"ne s'arrête plus",humidite:'arrêts irréguliers'};
+const KEY={condSale:'ailettes sales',ventCond:'ventilateur arrêté',givre:'glace, sonde 2 ≈ évap.',ventEvap:'pas de soufflage',detOuvert:'carter givré',filtre:'filtre froid en sortie',incond:'HP qui oscille',compresseur:'intensité faible',humidite:'BP en dents de scie'};
+F.forEach(f=>{if(CYC[f.id])f.v.cyc=CYC[f.id];if(KEY[f.id])f.key=KEY[f.id]});
 const FB=Object.fromEntries(F.map(f=>[f.id,f]));
 
 // ─── Réactions à chaque étape ───
 // Étapes du cycle, dans le sens du fluide.
 const STEPS=[
- {k:'comp',n:'Compression',w:'compresseur',c:'#ff5a4e'},
+ {k:'comp',n:'Compression',w:'compresseur, séparateur d\'huile',c:'#ff5a4e'},
  {k:'cond',n:'Condensation',w:'condenseur',c:'#ff9a3c'},
- {k:'liq',n:'Ligne liquide',w:'bouteille, déshydrateur, voyant',c:'#ffc46b'},
+ {k:'liq',n:'Ligne liquide',w:'bouteille, déshydrateur, voyant, électrovanne',c:'#ffc46b'},
  {k:'det',n:'Détente',w:'détendeur',c:'#3aa0ff'},
  {k:'evap',n:'Évaporation',w:'évaporateur',c:'#2fd3c0'}
 ];
@@ -511,9 +579,23 @@ const RX={
  humidite:{
   det:'En traversant le détendeur, le fluide devient très froid : l\'eau y gèle et bouche l\'orifice par moments, puis fond à l\'arrêt.',
   evap:'Pendant les bouchages, l\'évaporateur est sous-alimenté : BP en dents de scie, surchauffe forte (14 K).',
-  liq:'L\'eau présente dans le fluide fait virer la pastille du voyant au jaune. Avec l\'huile, elle forme aussi des acides.'}
+  liq:'L\'eau présente dans le fluide fait virer la pastille du voyant au jaune. Avec l\'huile, elle forme aussi des acides.'},
+ evFermee:{
+  liq:'L\'électrovanne reste fermée : le liquide s\'arrête juste avant le détendeur et s\'accumule côté HP (ligne, bouteille, bas du condenseur).',
+  det:'Le détendeur ne reçoit plus rien.',
+  evap:'L\'évaporateur se vide : la BP s\'effondre (0,3 bar).',
+  comp:'Le compresseur aspire dans le vide : le pressostat BP le coupe en quelques secondes, et il ne repart pas.'},
+ evFuit:{
+  liq:'À l\'arrêt, l\'électrovanne laisse filer du liquide vers le détendeur : le pump-down ne vide pas l\'évaporateur.',
+  comp:'Pendant l\'arrêt, la BP remonte : le pressostat BP relance le compresseur quelques secondes, encore et encore.'},
+ huile:{
+  comp:'L\'huile entraînée par le gaz reste piégée au fond du séparateur, dont le flotteur ne s\'ouvre plus : le carter du compresseur se vide peu à peu.'},
+ sondeEvap:{
+  evap:'Les dégivrages s\'arrêtent trop tôt : de la glace reste en bas de la batterie. L\'air passe moins bien : BP un peu basse (1,5 bar), surchauffe faible (3 K).',
+  comp:'Vapeur aspirée froide, peu surchauffée : refoulement un peu bas (+66 °C).'}
 };
-const RING={compresseur:[600,110,62],condenseur:[980,325,125],evaporateur:[230,410,140],detendeur:[600,620,58],deshydrateur:[855,620,55],bulbe:[305,110,36]};
+const RING={compresseur:[600,110,62],condenseur:[980,325,125],evaporateur:[230,410,140],detendeur:[600,620,58],deshydrateur:[890,620,55],bulbe:[305,110,36],
+ electrovanne:[700,612,44],separateur:[850,123,46],sonde:[404,436,36],sondeEvap:[198,512,40]};
 const $=id=>document.getElementById(id);
 const T=t=>(t>0?'+'+t:t<0?'−'+Math.abs(t):'0')+' °C';
 const li=a=>a.map(x=>`<li>${x}</li>`).join('');
@@ -534,14 +616,18 @@ function gauge(label,val,min,max,norm,color,sat){
    <text class="g-val" x="100" y="140" fill="${color}">${val} bar</text>
    <text class="g-sub" x="100" y="158">${label} · ${sat}</text></svg>`;
 }
+const OK=b=>b?'<span class="chip eq">=</span>':'<span class="chip up">!</span>';
 function cmp(v,n,tol){const d=v-n;return Math.abs(d)<=tol?'<span class="chip eq">=</span>':`<span class="chip ${d>0?'up':'down'}">${d>0?'↑':'↓'}</span>`}
 const VOY={clair:'clair',bulles:'bulles',humide:'pastille jaune'};
 function readings(v){
   $('gauges').innerHTML=gauge('BP',v.bp,-1,8,[1.6,2.4],'#3aa0ff','évap. '+T(v.te))+gauge('HP',v.hp,0,30,[13,17],'#ff5a4e','cond. '+T(v.tc));
+  const sev=v.sev??v.te+1,taff=v.taff??v.tch;
   const rows=[['Basse pression',`${v.bp} bar`,cmp(v.bp,N.bp,.3)],['Haute pression',`${v.hp} bar`,cmp(v.hp,N.hp,1)],
    ['Surchauffe',`${v.sh} K`,cmp(v.sh,N.sh,1.5)],['Sous-refroidissement',`${v.sr} K`,cmp(v.sr,N.sr,1.5)],
-   ['T° refoulement',T(v.tref),cmp(v.tref,N.tref,6)],['T° chambre',T(v.tch),cmp(v.tch,N.tch,1)],
-   ['Voyant',VOY[v.voy],v.voy==='clair'?'<span class="chip eq">=</span>':'<span class="chip up">!</span>']];
+   ['T° refoulement',T(v.tref),cmp(v.tref,N.tref,6)],['Chambre réelle',T(v.tch),cmp(v.tch,N.tch,1)],
+   ['Afficheur S1',T(taff),OK(taff===v.tch)],['Sonde S2 (évap.)',T(sev),OK(Math.abs(sev-(v.te+1))<=3)],
+   ['Voyant',VOY[v.voy],OK(v.voy==='clair')],['Huile (carter)',v.oil||'niveau correct',OK(!v.oil)],
+   ['Compresseur',v.cyc||'cycles normaux',OK(!v.cyc)]];
   $('reads').innerHTML=rows.map(([k,val,c])=>`<span class="k">${k}</span><span class="v">${val}${c}</span>`).join('');
 }
 
@@ -558,6 +644,10 @@ function paint(f,showLoc){
   {const h=Math.max(3,Math.min(100,v.sr*6.4)),y=418-h;$('zSRr').setAttribute('y',y);$('zSRr').setAttribute('height',h);$('zSRl').setAttribute('y1',y-2);$('zSRl').setAttribute('y2',y-2);$('zSRb').setAttribute('d',`M906 ${y}h-8v${h}h8`)}
   {const h=Math.max(3,Math.min(110,v.sh*5)),y=302;$('zSHr').setAttribute('height',h);$('zSHl').setAttribute('y1',y+h);$('zSHl').setAttribute('y2',y+h);$('zSHb').setAttribute('d',`M304 ${y}h8v${h}h-8`)}
   svg.querySelectorAll('.fx').forEach(g=>g.classList.toggle('show',f.fx.includes(g.dataset.fx)));
+  svg.classList.toggle('noflow',!!f.noflow);
+  $('oilRet').classList.toggle('stop',f.fx.includes('retStop'));
+  $('gSonde1').classList.toggle('dim',f.fx.includes('sondeSouff'));
+  svg.querySelector('[data-id="sondeEvap"]').classList.toggle('dim',f.fx.includes('sondeEvapPend'));
   $('airCondIn').classList.toggle('stop',f.fan==='cond');$('airCondOut').classList.toggle('stop',f.fan==='cond');
   $('airEvapIn').classList.toggle('stop',f.fan==='evap');$('airEvapOut').classList.toggle('stop',f.fan==='evap');
   $('aCondOut').textContent=f.airCond||'Air 35 °C';$('aEvapOut').textContent=f.airEvap||'Air −3 °C';
@@ -567,7 +657,8 @@ function paint(f,showLoc){
 }
 // ─── Explication d'une panne, élément par élément ───
 // On part de la zone en panne, on suit ses conséquences, puis on fait le tour du reste du circuit.
-const ZONE={compresseur:'compresseur',condenseur:'condenseur',circuit:'tout le circuit (fuite)',deshydrateur:'filtre déshydrateur',detendeur:'détendeur',bulbe:'bulbe du détendeur',evaporateur:'évaporateur'};
+const ZONE={compresseur:'compresseur',condenseur:'condenseur',circuit:'tout le circuit (fuite)',deshydrateur:'filtre déshydrateur',detendeur:'détendeur',bulbe:'bulbe du détendeur',evaporateur:'évaporateur',
+ electrovanne:'électrovanne liquide',separateur:'séparateur d\'huile',sonde:'sonde d\'ambiance (sonde 1)',sondeEvap:'sonde d\'évaporateur (sonde 2)'};
 const EL={
  compresseur:{n:'Compresseur',c:'#ff5a4e'},
  pressostatHP:{n:'Pressostat HP',w:'sur le refoulement',c:'#ff5a4e'},
@@ -575,17 +666,21 @@ const EL={
  bouteille:{n:'Bouteille liquide',c:'#ffc46b'},
  deshydrateur:{n:'Déshydrateur',c:'#ffc46b'},
  voyant:{n:'Voyant',c:'#ffc46b'},
+ electrovanne:{n:'Électrovanne',w:'ligne liquide',c:'#ffc46b'},
+ separateur:{n:'Séparateur d\'huile',w:'et retour au carter',c:'#d4a537'},
+ sonde:{n:'Sonde 1',w:'ambiance',c:'#b08cff'},
+ sondeEvap:{n:'Sonde 2',w:'évaporateur, fin de dégivrage',c:'#b08cff'},
  detendeur:{n:'Détendeur',c:'#3aa0ff'},
  evaporateur:{n:'Évaporateur',w:'et son ventilateur',c:'#3aa0ff'},
  bulbe:{n:'Bulbe',w:'sortie évaporateur',c:'#2fd3c0'},
  pressostatBP:{n:'Pressostat BP',w:'sur l\'aspiration',c:'#2fd3c0'},
- regulation:{n:'Sonde et thermostat',w:'régulation',c:'#b08cff'}
+ regulation:{n:'Sondes et thermostat',w:'régulation',c:'#b08cff'}
 };
 // Mesures relevées sur chaque élément, comparées au fonctionnement normal (mêmes seuils que le panneau Mesures).
 function chips(k,f){
   const v=f.v,tl=v.tc-v.sr,ta=v.te+v.sh,tn=N.tc-N.sr,r=+((v.hp+1)/(v.bp+1)).toFixed(1),rn=+((N.hp+1)/(N.bp+1)).toFixed(1),
    c=(a,x,d='')=>`<span><b>${a}</b>${x}${d}</span>`,
-   air=(s,def,inlet)=>!s?def:/\d/.test(s)?`${inlet} → ${s.slice(4)}`:s.slice(4),tfs=v.tfs??tl;
+   air=(s,def,inlet)=>!s?def:/\d/.test(s)?`${inlet} → ${s.slice(4)}`:s.slice(4),tfs=v.tfs??tl,sev=v.sev??v.te+1,taff=v.taff??v.tch;
   return({
    compresseur:[c('Aspiration',`${v.bp} bar · ${T(ta)}`),c('Refoulement',`${v.hp} bar · ${T(v.tref)}`,cmp(v.tref,N.tref,6)),c('Taux',`≈ ${r}`,cmp(r,rn,.6))],
    pressostatHP:[c('HP',`${v.hp} bar`,cmp(v.hp,N.hp,1))],
@@ -597,7 +692,11 @@ function chips(k,f){
    evaporateur:[c('Évaporation',T(v.te),cmp(v.te,N.te,2)),c('Air',air(f.airEvap,'+2 → −3 °C','+2'))],
    bulbe:[c('Aspiration',T(ta)),c('Surchauffe',`${v.sh} K`,cmp(v.sh,N.sh,1.5))],
    pressostatBP:[c('BP',`${v.bp} bar`,cmp(v.bp,N.bp,.3))],
-   regulation:[c('Chambre',T(v.tch),cmp(v.tch,N.tch,1)),c('Consigne',T(N.tch))]
+   regulation:[c('Chambre',T(v.tch),cmp(v.tch,N.tch,1)),c('Consigne',T(N.tch))],
+   electrovanne:[c('Liquide',T(tl)),c('État',v.ev||'ouverte en marche',OK(!v.ev))],
+   separateur:[c('Retour d\'huile',v.ret||'tiède par à-coups',OK(!v.ret)),c('Huile carter',v.oil||'correcte',OK(!v.oil))],
+   sonde:[c('Afficheur',T(taff)),c('Chambre',T(v.tch),cmp(v.tch,N.tch,1))],
+   sondeEvap:[c('Sonde 2',T(sev),OK(Math.abs(sev-(v.te+1))<=3)),c('Évaporation',T(v.te))]
   })[k].join('');
 }
 // EX : pour chaque panne, tous les éléments du circuit dans l'ordre de l'explication.
@@ -626,7 +725,7 @@ const EX={
   ['evaporateur',"Bien alimenté, un peu plus que d'habitude : la BP monte légèrement (2,3 bar, évaporation à −8 °C). Le froid produit reste correct."],
   ['bulbe',"Surchauffe 5 K, dans la normale : le détendeur régule bien.",1],
   ['pressostatBP',"BP 2,3 bar, à peine plus haute que la normale : pas de coupure.",1],
-  ['regulation',"La chambre est à la consigne (+2 °C) : le thermostat arrête et relance le compresseur normalement. La panne se voit aux pressions et à la consommation, pas à la température.",1]],
+  ['regulation',"La chambre est à la consigne (+2 °C) : le thermostat ferme et rouvre l'électrovanne normalement, et le compresseur suit (pump-down). La panne se voit aux pressions et à la consommation, pas à la température.",1]],
  condSale:[
   ['condenseur',"Poussière, feuilles ou graisse bouchent les ailettes : moins d'air passe et la chaleur s'évacue mal. Pour la rejeter quand même, le fluide doit être bien plus chaud que l'air : la condensation monte à +52 °C au lieu de +40 °C (19,5 bar). Le sous-refroidissement reste normal (5 K) : la charge est bonne, c'est l'échange côté air qui pèche."],
   ['pressostatHP',"HP à 19,5 bar, proche du seuil. Aux heures chaudes, il peut couper le compresseur, qui repart une fois la pression redescendue."],
@@ -746,10 +845,104 @@ const EX={
   ['bouteille',"Niveau normal : la charge n'est pas en cause. Liquide moins chaud (+28 °C), car la HP est plus basse."],
   ['deshydrateur',"Il est saturé d'eau et n'en retient plus. Il faut le changer, parfois plusieurs fois, et tirer un vide poussé."],
   ['voyant',"La pastille vire au jaune (elle est verte quand le fluide est sec) : c'est la preuve qu'il y a de l'eau dans le circuit."],
-  ['regulation',"La chambre monte (+6 °C) pendant les bouchages, puis redescend : température en dents de scie."]]
+  ['regulation',"La chambre monte (+6 °C) pendant les bouchages, puis redescend : température en dents de scie."]],
+ evFermee:[
+  ['electrovanne',"Le thermostat demande du froid et alimente la bobine, mais l'électrovanne ne s'ouvre pas : bobine grillée (coupée), noyau grippé, ou plus de tension à cause d'un fil ou du relais du régulateur. Pas de « clac » à la mise sous tension, et un tournevis posé sur la bobine n'est pas attiré. Le liquide s'arrête net devant elle."],
+  ['detendeur',"Il ne reçoit plus de liquide : plus rien ne passe vers l'évaporateur. Le tube entre l'électrovanne et le détendeur reste à la température ambiante, sans froid."],
+  ['evaporateur',"Plus alimenté, il se vide : le compresseur aspire le peu de vapeur qui reste, et la BP s'effondre (0,3 bar, −27 °C) en quelques secondes. L'air de la chambre le traverse sans être refroidi."],
+  ['pressostatBP',"La BP passe sous son seuil : il coupe le compresseur. Comme plus aucun fluide n'arrive dans l'évaporateur, la BP ne remonte pas assez : le compresseur reste arrêté, ou ne repart que quelques secondes."],
+  ['compresseur',"Il tourne quelques secondes à chaque redémarrage, presque à vide, puis s'arrête. La plupart du temps, il est à l'arrêt."],
+  ['bulbe',"Surchauffe très forte (25 K) pendant les courtes marches : l'évaporateur est vide. Le détendeur s'ouvre en grand, mais il n'a rien à laisser passer."],
+  ['pressostatHP',"HP basse (12 bar) : rien à signaler."],
+  ['condenseur',"Le fluide qui ne passe plus s'accumule côté HP, dans la bouteille et le bas du condenseur : sous-refroidissement un peu plus haut (8 K). C'est ce que fait un pump-down normal, sauf qu'ici l'électrovanne ne se rouvre plus."],
+  ['bouteille',"Pleine : toute la charge est stockée côté HP. La charge n'est pas en cause."],
+  ['deshydrateur',"Rien d'anormal.",1],
+  ['voyant',"Plein et clair : le liquide est là, arrêté juste après. Différence avec le manque de fluide : pas de bulles.",1],
+  ['separateur',"Rien d'anormal : le compresseur tourne trop peu pour entraîner de l'huile.",1],
+  ['regulation',"La chambre monte (+9 °C). Le régulateur affiche une température haute et sa sortie « froid » est active : la commande part bien, c'est en aval, vers l'électrovanne, qu'il faut chercher."]],
+ evFuit:[
+  ['electrovanne',"Quand la chambre atteint la consigne, le thermostat coupe la bobine : l'électrovanne devrait se fermer. Mais une saleté sur le siège, un clapet usé ou une vanne montée à l'envers (la flèche du corps doit suivre le sens du fluide) la laissent fuir : du liquide continue de passer vers le détendeur."],
+  ['evaporateur',"À l'arrêt, il reçoit encore du liquide, qui s'y évapore : la pression remonte au lieu de rester basse."],
+  ['pressostatBP',"La BP remonte au-dessus de son seuil de réenclenchement : il relance le compresseur, qui revide l'évaporateur en quelques secondes, puis recoupe. Et ainsi de suite pendant tout l'arrêt."],
+  ['compresseur',"Il redémarre sans cesse pendant les périodes d'arrêt : cycles courts. Chaque démarrage chauffe le moteur et use les contacts. En marche normale, ses mesures sont bonnes."],
+  ['regulation',"Le thermostat a coupé la bobine, mais le froid continue par à-coups : la chambre peut descendre sous la consigne (0 °C pour +2 °C). À contrôler en premier : si la bobine est encore alimentée à l'arrêt, la panne vient du régulateur ou du câblage, pas de la vanne."],
+  ['voyant',"Clair en marche. Mais à l'arrêt, on voit du liquide continuer de passer, alors que tout devrait être immobile."],
+  ['detendeur',"En marche, rien d'anormal.",1],
+  ['bulbe',"Surchauffe normale en marche (6 K).",1],
+  ['pressostatHP',"HP normale (15 bar).",1],
+  ['condenseur',"Condensation et sous-refroidissement normaux en marche.",1],
+  ['bouteille',"Niveau normal.",1],
+  ['deshydrateur',"Rien d'anormal.",1],
+  ['separateur',"Rien d'anormal.",1]],
+ huile:[
+  ['separateur',"Son flotteur est bloqué fermé, ou le petit filtre de la ligne de retour est bouché. L'huile séparée du gaz s'accumule au fond et ne repart plus vers le carter. La ligne de retour reste froide en permanence, alors qu'elle doit chauffer par à-coups (à chaque ouverture du flotteur, de l'huile chaude passe)."],
+  ['compresseur',"Il continue d'envoyer de l'huile avec le gaz, mais elle ne revient plus : le niveau baisse au voyant du carter. Mal graissé, il chauffe, devient bruyant et finit par gripper (paliers, bielles). Sur un semi-hermétique avec pompe à huile, le pressostat différentiel d'huile coupe quand la pression d'huile chute."],
+  ['pressostatHP',"HP normale : rien à signaler.",1],
+  ['condenseur',"Fonctionnement normal : la panne ne touche pas le fluide frigorigène.",1],
+  ['bouteille',"Niveau normal.",1],
+  ['deshydrateur',"Rien d'anormal.",1],
+  ['voyant',"Clair.",1],
+  ['electrovanne',"Ouverte en marche, fermée à l'arrêt : normal.",1],
+  ['detendeur',"Rien d'anormal.",1],
+  ['evaporateur',"Évaporation normale (−10 °C).",1],
+  ['bulbe',"Surchauffe normale (6 K).",1],
+  ['pressostatBP',"BP normale (2 bar).",1],
+  ['regulation',"La chambre est à la consigne : rien ne se voit à la température. Seuls le voyant d'huile et la ligne de retour trahissent la panne : d'où l'intérêt de les regarder à chaque visite.",1]],
+ sondeAmb:[
+  ['sonde',"Elle a été fixée dans le soufflage, l'air froid qui sort de l'évaporateur (−3 °C en marche), au lieu de la reprise d'air. Elle mesure l'air le plus froid de la chambre, pas la température des produits."],
+  ['regulation',"Le thermostat croit la chambre froide : il ferme l'électrovanne beaucoup trop tôt. À l'arrêt, l'air de soufflage se réchauffe vite, il rouvre ; en marche, il refroidit vite, il referme. Cycles courts, et la chambre reste à +6 °C alors que l'afficheur montre la consigne (+2 °C)."],
+  ['electrovanne',"Elle obéit au thermostat : ouvertures et fermetures très rapprochées."],
+  ['compresseur',"Il suit l'électrovanne par le pump-down : démarrages trop nombreux, le moteur chauffe. Pendant la marche, ses mesures sont normales."],
+  ['pressostatBP',"Il arrête et relance le compresseur à chaque cycle : c'est son rôle en pump-down. Seule la fréquence est anormale.",1],
+  ['evaporateur',"Évaporation normale (−10 °C) pendant la marche : le froid est bien produit, mais pas assez longtemps.",1],
+  ['sondeEvap',"Elle lit −9 °C en marche, proche de l'évaporation : elle est bien placée.",1],
+  ['bulbe',"Surchauffe normale.",1],
+  ['detendeur',"Rien d'anormal.",1],
+  ['pressostatHP',"HP normale.",1],
+  ['condenseur',"Rien d'anormal.",1],
+  ['bouteille',"Rien d'anormal.",1],
+  ['deshydrateur',"Rien d'anormal.",1],
+  ['voyant',"Clair.",1],
+  ['separateur',"Rien d'anormal.",1]],
+ sondeEvap:[
+  ['sondeEvap',"Elle est sortie des ailettes et pend dans l'air, sous l'évaporateur. Elle ne mesure plus le métal de la batterie mais l'air autour : −6 °C au lieu de −15 °C en marche. Pendant le dégivrage, l'air se réchauffe bien plus vite que la glace : elle atteint +8 °C au bout de quelques minutes."],
+  ['regulation',"Le régulateur croit l'évaporateur propre : il arrête le dégivrage trop tôt, alors qu'il reste de la glace. Il relance aussi les ventilateurs trop tôt, sur une batterie encore mouillée. La chambre monte à +5 °C."],
+  ['evaporateur',"À chaque dégivrage écourté, un peu de glace reste et s'ajoute à la suivante : la batterie se bouche petit à petit, par le bas. L'air passe moins bien, la BP baisse (1,5 bar, −15 °C). Sans réparation, on finit sur la panne « Évaporateur pris en glace »."],
+  ['bulbe',"Surchauffe faible (3 K) : l'évaporateur échange mal, un peu de liquide arrive jusqu'au bout."],
+  ['detendeur',"Il se referme un peu pour garder de la surchauffe."],
+  ['compresseur',"Vapeur aspirée froide, peu surchauffée : refoulement un peu bas (+66 °C)."],
+  ['pressostatBP',"BP un peu basse (1,5 bar) : pas de coupure pour l'instant."],
+  ['sonde',"La sonde 1 fonctionne : elle montre bien que la chambre se réchauffe (+5 °C).",1],
+  ['pressostatHP',"HP un peu basse (14 bar) : rien à signaler."],
+  ['condenseur',"Moins de chaleur à rejeter : condensation un peu plus basse (+37 °C)."],
+  ['bouteille',"Niveau normal.",1],
+  ['deshydrateur',"Rien d'anormal.",1],
+  ['voyant',"Clair : la charge est bonne.",1],
+  ['electrovanne',"Rien d'anormal.",1],
+  ['separateur',"Rien d'anormal.",1]]
 };
+// Électrovanne et séparateur d'huile dans les pannes du départ : ajoutés après le voyant et après le compresseur.
+const EX2={
+ manque:{electrovanne:["Ouverte en permanence, puisque la chambre ne descend pas. Pas d'écart de température entre son entrée et sa sortie : elle n'est pas en cause.",1],separateur:["Il renvoie bien l'huile au carter. Mais avec peu de débit, l'huile qui lui échappe revient mal de l'évaporateur : surveiller le niveau d'huile du carter.",1]},
+ surcharge:{electrovanne:["Rien d'anormal : elle s'ouvre et se ferme avec le thermostat.",1],separateur:["Rien d'anormal.",1]},
+ condSale:{electrovanne:["Rien d'anormal.",1],separateur:["Gaz refoulé plus chaud (+100 °C) : l'huile vieillit plus vite, mais le séparateur fonctionne.",1]},
+ ventCond:{electrovanne:["Rien d'anormal.",1],separateur:["Gaz refoulé brûlant (+108 °C) : l'huile se dégrade vite si la panne dure.",1]},
+ givre:{electrovanne:["Ouverte en permanence : le thermostat demande du froid sans arrêt.",1],separateur:["Rien d'anormal.",1]},
+ ventEvap:{electrovanne:["Rien d'anormal.",1],separateur:["Le liquide qui revient dilue l'huile du carter : elle mousse et part en plus grande quantité. Le séparateur en récupère, mais l'huile qu'il renvoie est diluée.",1]},
+ detFerme:{electrovanne:["Ouverte, sans écart de température entre entrée et sortie : la restriction n'est pas là, elle est plus loin, au détendeur.",1],separateur:["Rien d'anormal.",1]},
+ detOuvert:{electrovanne:["Rien d'anormal.",1],separateur:["Il fonctionne, mais l'huile qu'il renvoie est diluée par le liquide aspiré.",1]},
+ filtre:{electrovanne:["Elle reçoit déjà un mélange liquide + vapeur venu du filtre. Elle n'est pas en cause : l'écart de température est au filtre, pas sur elle.",1],separateur:["Rien d'anormal.",1]},
+ incond:{electrovanne:["Rien d'anormal.",1],separateur:["Rien d'anormal.",1]},
+ compresseur:{electrovanne:["Ouverte en permanence : la chambre ne descend pas.",1],separateur:["Rien d'anormal. Vérifier tout de même le niveau d'huile avant de condamner les clapets.",1]},
+ humidite:{electrovanne:["L'eau peut aussi la corroder ou y geler, mais c'est au détendeur, le point le plus froid, qu'elle bouche en premier.",1],separateur:["L'eau et les acides passent dans l'huile, qu'il renvoie au carter : faire un test d'acidité de l'huile et la changer si besoin."]}
+};
+function exList(id){
+  const L=EX[id].slice(),x=EX2[id];if(!x)return L;
+  const ins=(after,k)=>{if(!x[k]||L.some(e=>e[0]===k))return;const i=L.findIndex(e=>e[0]===after);L.splice(i<0?L.length:i+1,0,[k,...x[k]])};
+  ins('voyant','electrovanne');ins('compresseur','separateur');return L;
+}
 function chain(f){
-  return `<ol class="steps chain">${EX[f.id].map(([k,t,ok],i)=>{const e=EL[k];return `<li class="step${ok?' still':''}"><span class="num" style="background:${ok?'#3a4b5e':e.c}">${i+1}</span><div>
+  return `<ol class="steps chain">${exList(f.id).map(([k,t,ok],i)=>{const e=EL[k];return `<li class="step${ok?' still':''}"><span class="num" style="background:${ok?'#3a4b5e':e.c}">${i+1}</span><div>
    <h4>${e.n}${e.w?`<small>${e.w}</small>`:''}${i?ok?'<span class="okt">normal</span>':'':'<span class="orig">zone en panne</span>'}</h4>
    <div class="kv">${chips(k,f)}</div><p>${t}</p></div></li>`}).join('')}</ol>`;
 }
@@ -780,11 +973,11 @@ function reac(f,showLoc){
   // Détail sous le schéma
   const D={
    comp:{kv:[['Pression',`${v.bp} → ${v.hp} bar`],['Température',`${T(ta)} → ${T(v.tref)}`],['État','vapeur']],
-    t:`Le compresseur aspire la vapeur basse pression et la comprime. L'énergie du moteur s'ajoute à la chaleur prise dans la chambre : la vapeur ressort très chaude. Taux de compression ≈ ${ratio} (pressions absolues : (${v.hp} + 1) ÷ (${v.bp} + 1)).`},
+    t:`Le compresseur aspire la vapeur basse pression et la comprime. L'énergie du moteur s'ajoute à la chaleur prise dans la chambre : la vapeur ressort très chaude. Taux de compression ≈ ${ratio} (pressions absolues : (${v.hp} + 1) ÷ (${v.bp} + 1)). Le séparateur d'huile récupère l'huile entraînée par le gaz et la renvoie au carter.`},
    cond:{kv:[['Pression',`${v.hp} bar, constante`],['Température',`${T(v.tref)} → ${T(v.tc)} → ${T(tl)}`],['État','vapeur → liquide']],
     t:`La vapeur cède sa chaleur à l'air extérieur, en trois temps : elle refroidit jusqu'à ${T(v.tc)} (désurchauffe), se condense à température constante, puis le liquide refroidit encore de ${v.sr} K (sous-refroidissement).`},
    liq:{kv:[['Pression',`${v.hp} bar`],['Température',T(tl)],['État','liquide']],
-    t:`Pas de transformation : le liquide haute pression est stocké dans la bouteille, filtré et séché par le déshydrateur, puis contrôlé au voyant, où il doit passer sans bulles.`},
+    t:`Pas de transformation : le liquide haute pression est stocké dans la bouteille, filtré et séché par le déshydrateur, contrôlé au voyant, où il doit passer sans bulles, puis il traverse l'électrovanne, ouverte tant que le thermostat demande du froid.`},
    det:{kv:[['Pression',`${v.hp} → ${v.bp} bar`],['Température',`${T(tl)} → ${T(v.te)}`],['État','liquide → mélange']],
     t:`Le détendeur fait chuter brutalement la pression. À ${v.bp} bar, le fluide bout à ${T(v.te)} : une partie du liquide se vaporise aussitôt, ce qui refroidit le reste. Pas d'échange de chaleur avec l'air ; le bulbe règle l'ouverture selon la surchauffe.`},
    evap:{kv:[['Pression',`${v.bp} bar, constante`],['Température',`${T(v.te)} → ${T(ta)}`],['État','mélange → vapeur']],
@@ -843,8 +1036,8 @@ $('mExp').onclick=()=>setMode('exp');$('mDia').onclick=()=>setMode('dia');
 
 // ─── Tableau récapitulatif ───
 const arrow=(v,n,tol)=>Math.abs(v-n)<=tol?'=':v>n?(v-n>3*tol?'↑↑':'↑'):(n-v>3*tol?'↓↓':'↓');
-$('recap').innerHTML='<tr><th>Panne</th><th>BP</th><th>HP</th><th>Surch.</th><th>S-refr.</th><th>Refoul.</th><th>Voyant</th></tr>'+
- F.filter(f=>f.id!=='normal').map(f=>{const v=f.v;return `<tr><td>${f.n}</td><td>${arrow(v.bp,N.bp,.3)}</td><td>${arrow(v.hp,N.hp,1)}</td><td>${arrow(v.sh,N.sh,1.5)}</td><td>${arrow(v.sr,N.sr,1.5)}</td><td>${arrow(v.tref,N.tref,6)}</td><td>${VOY[v.voy]}</td></tr>`}).join('');
+$('recap').innerHTML='<tr><th>Panne</th><th>BP</th><th>HP</th><th>Surch.</th><th>S-refr.</th><th>Refoul.</th><th>Voyant</th><th>Autre indice</th></tr>'+
+ F.filter(f=>f.id!=='normal').map(f=>{const v=f.v;return `<tr><td>${f.n}</td><td>${arrow(v.bp,N.bp,.3)}</td><td>${arrow(v.hp,N.hp,1)}</td><td>${arrow(v.sh,N.sh,1.5)}</td><td>${arrow(v.sr,N.sr,1.5)}</td><td>${arrow(v.tref,N.tref,6)}</td><td>${VOY[v.voy]}</td><td>${f.key||'—'}</td></tr>`}).join('');
 
 {let on=false;try{on=localStorage.getItem('cf-reac')==='1'}catch(e){}setReac(on)}
 explore('normal');

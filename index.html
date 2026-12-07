@@ -54,8 +54,10 @@ a.btn:hover{border-color:var(--hp)}a.btn:focus-visible{outline:3px solid var(--s
 @keyframes run{to{stroke-dashoffset:-42}}
 .air{animation:push 1.6s ease-in-out infinite}
 @keyframes push{50%{transform:translateX(7px)}}
-.paused .flow,.paused .air{animation-play-state:paused}
-@media(prefers-reduced-motion:reduce){.flow,.air{animation:none}}
+.oil{fill:none;stroke:#d4a537;stroke-width:3;stroke-dasharray:3 6;stroke-linecap:round;animation:oilrun 2.4s linear infinite}
+@keyframes oilrun{to{stroke-dashoffset:-36}}
+.paused .flow,.paused .air,.paused .oil{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.flow,.air,.oil{animation:none}}
 .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;color:var(--mute);font-size:14px}
 .legend i{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:6px}
 .quiz{display:none;margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line);align-items:center;gap:12px;flex-wrap:wrap}
@@ -83,7 +85,11 @@ a.btn:hover{border-color:var(--hp)}a.btn:focus-visible{outline:3px solid var(--s
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
 #detail h3{font-size:22px;margin:4px 0 8px}
-#detail ul{margin:0;padding-left:20px}#detail li{margin:4px 0}
+#detail ul,#detail ol{margin:0;padding-left:22px}#detail li{margin:4px 0}
+.blk{margin:16px 0;padding:12px 16px;border-radius:12px;background:#0c1522;border:1px solid var(--line)}
+.blk h3{margin-top:0!important}.blk p{margin:8px 0 0}
+.blk.pl{border-color:rgba(176,140,255,.6);background:rgba(176,140,255,.07)}
+.blk.pl h3{color:#cdb8ff}
 .memo{margin-top:18px;padding:12px 14px;border-radius:10px;background:rgba(255,210,63,.1);border:1px solid rgba(255,210,63,.35)}
 .memo b{color:var(--sel)}
 .nav{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
@@ -160,9 +166,11 @@ a.btn:hover{border-color:var(--hp)}a.btn:focus-visible{outline:3px solid var(--s
     <!-- Capillaire du bulbe -->
     <line x1="305" y1="118" x2="596" y2="596" stroke="#7f93a8" stroke-width="1.5" stroke-dasharray="3 5"/>
 
-    <!-- Régulation : sonde → thermostat → compresseur -->
-    <path class="wire" d="M40 446V655H520V262"/>
-    <path class="wire" d="M510 222H522V158L572 144"/>
+    <!-- Régulation : sondes → thermostat → électrovanne ; pressostats → compresseur (pump-down) -->
+    <path class="wire" d="M40 446V655H496V262"/>
+    <path class="wire" d="M510 230H700V586"/>
+    <path class="wire" d="M500 56H540L568 83"/>
+    <path class="wire" d="M690 56H660L632 83"/>
 
     <!-- Étiquettes P / T -->
     <g class="tag"><rect x="770" y="36" width="180" height="50" rx="9" stroke="var(--hp)"/><text class="t1" x="784" y="56">Refoulement · vapeur</text><text class="t2" x="784" y="77" fill="#ff8a80">15 bar · +75 °C</text></g>
@@ -170,14 +178,23 @@ a.btn:hover{border-color:var(--hp)}a.btn:focus-visible{outline:3px solid var(--s
     <g class="tag"><rect x="284" y="556" width="200" height="50" rx="9" stroke="var(--bp)"/><text class="t1" x="298" y="576">Sortie détendeur · mélange</text><text class="t2" x="298" y="597" fill="#7cc0ff">2 bar · −10 °C</text></g>
     <g class="tag"><rect x="34" y="150" width="180" height="50" rx="9" stroke="var(--vap)"/><text class="t1" x="48" y="170">Aspiration · vapeur</text><text class="t2" x="48" y="191" fill="var(--vap)">2 bar · −4 → 0 °C</text></g>
 
+    <!-- Séparateur d'huile (réserve d'huile) et retour d'huile vers le carter -->
+    <g class="part" data-id="separateur" tabindex="0">
+      <path class="oil" d="M850 154V164H648L627 142"/>
+      <path class="hit" d="M850 154V164H648L627 142"/>
+      <rect class="body" x="833" y="92" width="34" height="62" rx="13" fill="#1b2533" stroke="#cfd8e2" stroke-width="2.5"/>
+      <path d="M836 132H864V141A13 13 0 0 1 851 152H849A13 13 0 0 1 836 141Z" fill="#d4a537"/>
+    </g>
+    <text class="lbl" x="850" y="192" text-anchor="middle">Séparateur d'huile</text>
+
     <!-- Compresseur -->
     <g class="part" data-id="compresseur" tabindex="0">
       <circle class="body" cx="600" cy="110" r="42" fill="#1b2533" stroke="#e9eef4" stroke-width="4"/>
       <circle cx="600" cy="110" r="26" fill="none" stroke="var(--hp)" stroke-width="4"/>
       <path d="M592 96L614 110L592 124z" fill="var(--hp)"/>
     </g>
-    <text class="lbl" x="600" y="180" text-anchor="middle">Compresseur</text>
-    <text class="lbl s" x="600" y="200" text-anchor="middle">+ énergie du moteur</text>
+    <text class="lbl" x="600" y="188" text-anchor="middle">Compresseur</text>
+    <text class="lbl s" x="600" y="208" text-anchor="middle">+ énergie du moteur</text>
 
     <!-- Pressostats -->
     <g class="part" data-id="pressostatHP" tabindex="0">
@@ -194,21 +211,25 @@ a.btn:hover{border-color:var(--hp)}a.btn:focus-visible{outline:3px solid var(--s
     </g>
     <text class="lbl s" x="478" y="140" text-anchor="middle">Pressostat BP</text>
 
-    <!-- Sonde d'ambiance (reprise d'air de l'évaporateur) -->
+    <!-- Sonde 1 : sonde d'ambiance (reprise d'air de l'évaporateur) -->
     <g class="part" data-id="sonde" tabindex="0">
+      <rect x="24" y="380" width="32" height="70" fill="transparent"/>
       <line x1="40" y1="398" x2="40" y2="446" stroke="#b08cff" stroke-width="3"/>
       <rect class="body" x="31" y="388" width="18" height="30" rx="9" fill="#1d1830" stroke="#b08cff" stroke-width="2.5"/>
     </g>
-    <text class="lbl s" x="40" y="476" text-anchor="middle">Sonde</text>
+    <text class="lbl s" x="52" y="500">Sonde 1</text>
+    <text class="lbl s" x="52" y="518">ambiance</text>
 
-    <!-- Thermostat -->
+    <!-- Thermostat (régulateur à 2 sondes) -->
     <g class="part" data-id="thermostat" tabindex="0">
       <rect class="body" x="430" y="198" width="80" height="64" rx="10" fill="#1d1830" stroke="#b08cff" stroke-width="3"/>
       <rect x="442" y="208" width="56" height="24" rx="4" fill="#0a121d"/>
       <text x="470" y="226" text-anchor="middle" fill="#3ddc84" font-size="16" font-weight="700">+2.0</text>
       <circle cx="456" cy="248" r="5" fill="#b08cff"/><circle cx="484" cy="248" r="5" fill="#7f93a8"/>
     </g>
-    <text class="lbl s" x="470" y="288" text-anchor="middle">Thermostat</text>
+    <text class="lbl s" x="470" y="190" text-anchor="middle">Thermostat</text>
+    <text class="lbl s" x="452" y="280" style="font-size:13px;font-weight:700;fill:#b08cff">S2</text>
+    <text class="lbl s" x="502" y="280" style="font-size:13px;font-weight:700;fill:#b08cff">S1</text>
 
     <!-- Bulbe -->
     <g class="part" data-id="bulbe" tabindex="0">
@@ -256,17 +277,28 @@ a.btn:hover{border-color:var(--hp)}a.btn:focus-visible{outline:3px solid var(--s
 
     <!-- Déshydrateur -->
     <g class="part" data-id="deshydrateur" tabindex="0">
-      <rect class="body" x="818" y="604" width="74" height="32" rx="8" fill="#1b2533" stroke="#cfd8e2" stroke-width="2.5"/>
-      <line x1="835" y1="608" x2="835" y2="632" stroke="#7f93a8" stroke-width="2"/><line x1="875" y1="608" x2="875" y2="632" stroke="#7f93a8" stroke-width="2"/>
+      <rect class="body" x="853" y="604" width="74" height="32" rx="8" fill="#1b2533" stroke="#cfd8e2" stroke-width="2.5"/>
+      <line x1="870" y1="608" x2="870" y2="632" stroke="#7f93a8" stroke-width="2"/><line x1="910" y1="608" x2="910" y2="632" stroke="#7f93a8" stroke-width="2"/>
     </g>
-    <text class="lbl" x="855" y="666" text-anchor="middle">Déshydrateur</text>
+    <text class="lbl" x="896" y="666" text-anchor="middle">Déshydrateur</text>
 
     <!-- Voyant -->
     <g class="part" data-id="voyant" tabindex="0">
-      <circle class="body" cx="730" cy="620" r="17" fill="#1b2533" stroke="#cfd8e2" stroke-width="2.5"/>
-      <circle cx="730" cy="620" r="8" fill="#3ddc84"/>
+      <circle class="body" cx="780" cy="620" r="17" fill="#1b2533" stroke="#cfd8e2" stroke-width="2.5"/>
+      <circle cx="780" cy="620" r="8" fill="#3ddc84"/>
     </g>
-    <text class="lbl" x="730" y="666" text-anchor="middle">Voyant</text>
+    <text class="lbl" x="778" y="666" text-anchor="middle">Voyant</text>
+
+    <!-- Électrovanne liquide (bobine commandée par le thermostat) -->
+    <g class="part" data-id="electrovanne" tabindex="0">
+      <rect x="678" y="580" width="44" height="60" fill="transparent"/>
+      <line x1="700" y1="602" x2="700" y2="606" stroke="#cfd8e2" stroke-width="2.5"/>
+      <rect x="689" y="586" width="22" height="16" rx="2" fill="#1d1830" stroke="#b08cff" stroke-width="2"/>
+      <line x1="689" y1="602" x2="711" y2="586" stroke="#b08cff" stroke-width="2"/>
+      <rect class="body" x="682" y="606" width="36" height="28" rx="7" fill="#1b2533" stroke="#cfd8e2" stroke-width="2.5"/>
+      <path d="M688 611L700 620L688 629zM712 611L700 620L712 629z" fill="#cfd8e2"/>
+    </g>
+    <text class="lbl" x="700" y="694" text-anchor="middle">Électrovanne</text>
 
     <!-- Détendeur -->
     <g class="part" data-id="detendeur" tabindex="0">
@@ -292,6 +324,14 @@ a.btn:hover{border-color:var(--hp)}a.btn:focus-visible{outline:3px solid var(--s
     <text class="lbl air" x="148" y="360" text-anchor="end" fill="#ffb35c">Air +2 °C</text>
     <text class="lbl air" x="310" y="360" fill="#4fc3f7">Air −3 °C</text>
     <text class="lbl s" x="245" y="546">chaleur absorbée</text>
+
+    <!-- Sonde 2 : sonde d'évaporateur (fin de dégivrage), enfoncée dans les ailettes -->
+    <path class="wire" d="M222 485H446V262"/>
+    <g class="part" data-id="sondeEvap" tabindex="0">
+      <rect x="184" y="472" width="46" height="26" fill="transparent"/>
+      <rect class="body" x="192" y="479" width="30" height="12" rx="6" fill="#1d1830" stroke="#b08cff" stroke-width="2.5"/>
+    </g>
+    <text class="lbl s" x="312" y="510">Sonde 2 (évap.)</text>
   </svg>
   </div>
   <div class="legend">
@@ -299,7 +339,8 @@ a.btn:hover{border-color:var(--hp)}a.btn:focus-visible{outline:3px solid var(--s
     <span><i style="background:#ff9a3c"></i>liquide HP</span>
     <span><i style="background:#3aa0ff"></i>mélange BP froid</span>
     <span><i style="background:#2fd3c0"></i>vapeur BP</span>
-    <span><i style="background:#b08cff"></i>liaison électrique (sonde → thermostat → compresseur)</span>
+    <span><i style="background:#d4a537"></i>retour d'huile (séparateur → carter du compresseur)</span>
+    <span><i style="background:#b08cff"></i>liaisons électriques : sondes → thermostat → électrovanne ; pressostats → compresseur</span>
     <span>Flèches : l'air qui traverse les échangeurs</span>
   </div>
   <p class="hint">Sur téléphone, faites glisser le schéma horizontalement si besoin.</p>
@@ -317,7 +358,7 @@ const D={
 compresseur:{n:"Compresseur",k:"Organe principal · cœur du circuit",z:"Frontière BP → HP",
  i:[2,0,V],o:[15,75,V],h:["w","Énergie apportée :","le moteur fournit le travail de compression. C'est cette énergie qui fait monter la pression et la température du gaz."],
  role:"Aspirer la vapeur basse pression venant de l'évaporateur et la comprimer jusqu'à la haute pression. C'est lui qui fait circuler le fluide dans tout le circuit.",
- fct:["Aspire la vapeur BP par la ligne d'aspiration.","La compression élève fortement la pression (2 → 15 bar) et la température (0 → +75 °C) du gaz.","Refoule une vapeur HP surchauffée vers le condenseur.","Seul organe qui consomme de l'énergie (moteur électrique).","Démarré et arrêté par le thermostat (ou par le pressostat BP en pump-down)."],
+ fct:["Aspire la vapeur BP par la ligne d'aspiration.","La compression élève fortement la pression (2 → 15 bar) et la température (0 → +75 °C) du gaz.","Refoule une vapeur HP surchauffée vers le condenseur.","Seul organe qui consomme de l'énergie (moteur électrique).","Son carter contient la réserve d'huile qui graisse les pièces en mouvement (niveau contrôlé au voyant d'huile). Le séparateur d'huile lui renvoie l'huile partie avec le gaz.","Ici, régulation par pump-down : le compresseur est démarré et arrêté par le pressostat BP. Le thermostat, lui, commande l'électrovanne liquide."],
  types:{t:"Les 3 types de compresseurs",
   intro:"On classe les compresseurs selon la façon dont le moteur et le compresseur sont assemblés.",
   l:[["Hermétique","Frigo, congélateur, climatiseur, petite chambre froide",["Moteur et compresseur enfermés dans une enveloppe en acier soudée.","Non démontable : en panne, on le remplace entièrement.","Moteur refroidi par les gaz aspirés.","Petites puissances."]],
@@ -335,7 +376,7 @@ compresseur:{n:"Compresseur",k:"Organe principal · cœur du circuit",z:"Fronti�
 refoulement:{n:"Conduite de refoulement",k:"Tuyauterie",z:"Haute pression",
  i:[15,75,V],o:[15,72,V],h:["","Échange :","faible perte de chaleur dans le tube, sans importance pour le cycle."],
  role:"Transporter la vapeur HP très chaude du compresseur jusqu'au condenseur.",
- fct:["Fluide à l'état de vapeur surchauffée.","Partie la plus chaude du circuit (≈ +70 à +80 °C).","Sur certaines installations : séparateur d'huile ou silencieux sur cette ligne."],
+ fct:["Fluide à l'état de vapeur surchauffée.","Partie la plus chaude du circuit (≈ +70 à +80 °C).","Le gaz y transporte un peu d'huile du compresseur : le séparateur d'huile, placé sur cette ligne, la récupère.","Porte aussi le piquage du pressostat HP (et parfois un silencieux)."],
  pannes:["Température de refoulement trop élevée : manque de fluide, surchauffe excessive, condenseur encrassé.","Brûlure possible au toucher."],
  memo:"Refoulement = gaz chaud HP. On ne la touche pas à main nue."},
 pressostatHP:{n:"Pressostat HP",k:"Organe de sécurité",z:"Haute pression",
@@ -359,9 +400,9 @@ bouteille:{n:"Bouteille liquide (réservoir)",k:"Organe annexe",z:"Haute pressio
 ligneLiquide:{n:"Ligne liquide",k:"Tuyauterie",z:"Haute pression",
  i:[15,35,L],o:[15,35,L],h:["","Échange :","aucun voulu. La ligne doit rester sous-refroidie jusqu'au détendeur."],
  role:"Amener le liquide HP jusqu'au détendeur, en passant par le déshydrateur et le voyant.",
- fct:["Fluide 100 % liquide, tiède (≈ +35 °C).","Doit rester sous-refroidie pour éviter que le liquide ne se vaporise avant le détendeur (« flash gas »).","Porte souvent l'électrovanne liquide."],
+ fct:["Fluide 100 % liquide, tiède (≈ +35 °C).","Doit rester sous-refroidie pour éviter que le liquide ne se vaporise avant le détendeur (« flash gas »).","Porte l'électrovanne liquide, juste avant le détendeur : fermée, elle coupe l'alimentation de l'évaporateur."],
  pannes:["Bulles au voyant : manque de fluide ou restriction (filtre bouché).","Ligne froide localement = restriction à cet endroit."],
- memo:"Ligne liquide = liquide HP tiède. Ordre : bouteille → déshydrateur → voyant → détendeur."},
+ memo:"Ligne liquide = liquide HP tiède. Ordre : bouteille → déshydrateur → voyant → électrovanne → détendeur."},
 deshydrateur:{n:"Filtre déshydrateur",k:"Organe annexe",z:"Haute pression",
  i:[15,35,L],o:[15,35,L],h:["","Échange :","aucun. Si la sortie est plus froide que l'entrée, le filtre freine le fluide : il est colmaté."],
  role:"Retenir l'humidité et les impuretés contenues dans le fluide.",
@@ -371,7 +412,7 @@ deshydrateur:{n:"Filtre déshydrateur",k:"Organe annexe",z:"Haute pression",
 voyant:{n:"Voyant liquide",k:"Organe de contrôle",z:"Haute pression",
  i:[15,35,L],o:[15,35,L],h:["","Échange :","aucun. On observe seulement le fluide qui passe."],
  role:"Permettre de vérifier visuellement l'état du fluide dans la ligne liquide.",
- fct:["Liquide clair et sans bulles = alimentation correcte du détendeur.","Pastille indicatrice d'humidité : verte = sec, jaune = humide (selon modèle).","Placé juste avant le détendeur."],
+ fct:["Liquide clair et sans bulles = alimentation correcte du détendeur.","Pastille indicatrice d'humidité : verte = sec, jaune = humide (selon modèle).","Placé après le déshydrateur, avant l'électrovanne et le détendeur."],
  pannes:["Bulles permanentes : manque de charge ou restriction en amont.","Pastille jaune : humidité → changer le déshydrateur, tirer au vide."],
  memo:"Voyant : on regarde les bulles et la couleur de la pastille."},
 detendeur:{n:"Détendeur",k:"Organe principal · détente",z:"Frontière HP → BP",
@@ -389,7 +430,7 @@ melange:{n:"Ligne de mélange (sortie détendeur)",k:"Tuyauterie",z:"Basse press
 evaporateur:{n:"Évaporateur",k:"Échangeur · zone froide",z:"Basse pression",
  i:[2,-10,M],o:[2,-4,V],h:["in","Chaleur absorbée de l'air :","l'air de la chambre entre à +2 °C et ressort à environ −3 °C. Le fluide prend cette chaleur et passe de liquide à vapeur."],
  role:"Absorber la chaleur du milieu à refroidir (air de la chambre, eau…). C'est ici que se produit le froid utile.",
- fct:["Évaporation : le liquide se vaporise à température constante (−10 °C) en prenant la chaleur de l'air.","Surchauffe : en fin d'échangeur, la vapeur gagne quelques degrés (−10 → −4 °C, soit 6 K). Il ne reste plus de liquide.","La pression reste la même du début à la fin.","Un ventilateur force l'air à travers les ailettes.","Dégivrage périodique (électrique, gaz chauds ou arrêt)."],
+ fct:["Évaporation : le liquide se vaporise à température constante (−10 °C) en prenant la chaleur de l'air.","Surchauffe : en fin d'échangeur, la vapeur gagne quelques degrés (−10 → −4 °C, soit 6 K). Il ne reste plus de liquide.","La pression reste la même du début à la fin.","Un ventilateur force l'air à travers les ailettes.","Dégivrage périodique (résistances électriques, gaz chauds ou simple arrêt). Il est arrêté par la sonde 2, enfoncée dans les ailettes."],
  pannes:["Évaporateur pris en glace ou encrassé → l'air passe mal, BP baisse, froid insuffisant.","Ventilateur HS → BP basse, risque de retour liquide."],
  memo:"Évaporateur : liquide → vapeur, il refroidit l'air. Le froid se fait là."},
 aspiration:{n:"Conduite d'aspiration",k:"Tuyauterie",z:"Basse pression",
@@ -407,23 +448,67 @@ bulbe:{n:"Bulbe du détendeur",k:"Organe de régulation",z:"Basse pression",
 pressostatBP:{n:"Pressostat BP",k:"Organe de sécurité / régulation",z:"Basse pression",
  m:"Mesure la pression d'aspiration (≈ 2 bar en marche normale). Coupe par exemple vers 0,5 bar selon le réglage.",
  role:"Arrêter le compresseur si la basse pression descend trop bas, et servir à la régulation (pump-down).",
- fct:["Mesure la pression côté BP.","Coupe en dessous du seuil bas, réenclenche au-dessus du seuil haut (différentiel).","Réarmement généralement automatique.","En pump-down : l'électrovanne liquide ferme, la BP chute, le pressostat arrête le compresseur."],
- pannes:["Déclenche si : manque de fluide, évaporateur givré, ventilateur évaporateur HS, détendeur ou filtre bouché.","Cycles courts : différentiel trop faible ou manque de charge."],
+ fct:["Mesure la pression côté BP.","Coupe en dessous du seuil bas, réenclenche au-dessus du seuil haut (différentiel).","Réarmement généralement automatique.","Ici, c'est lui qui arrête et relance le compresseur (pump-down) : l'électrovanne se ferme, la BP chute, il coupe ; elle se rouvre, la BP remonte, il relance."],
+ pannes:["Déclenche si : manque de fluide, évaporateur givré, ventilateur évaporateur HS, détendeur ou filtre bouché, électrovanne restée fermée.","Cycles courts : différentiel trop faible, manque de charge, ou électrovanne qui fuit (la BP remonte pendant l'arrêt)."],
  memo:"BP coupe quand ça descend trop : on pense manque de fluide ou évaporateur bloqué."},
-sonde:{n:"Sonde de température",k:"Organe de régulation",z:"Chambre froide",
- m:"Mesure la température de l'air de la chambre, à la reprise d'air de l'évaporateur (≈ +2 °C ici). Elle envoie cette valeur au thermostat.",
- role:"Donner au thermostat la température réelle de la chambre froide.",
- fct:["Placée dans l'air qui revient vers l'évaporateur (reprise d'air), là où la température représente bien la chambre.","Le plus souvent une thermistance (CTN ou PTC) : sa résistance varie avec la température.","Reliée au thermostat par un câble électrique (pointillés violets).","D'autres sondes peuvent exister : sonde de fin de dégivrage sur l'évaporateur, sonde de soufflage."],
- pannes:["Sonde mal placée (près de la porte, dans le soufflage) → température mal régulée.","Sonde ou câble coupé → alarme ou défaut affiché sur le thermostat.","Contrôle : mesurer sa résistance à l'ohmmètre et la comparer au tableau du fabricant."],
- memo:"La sonde mesure, le thermostat décide. On la place dans la reprise d'air, pas dans le soufflage."},
+sonde:{n:"Sonde d'ambiance (sonde 1)",k:"Organe de régulation · température de la chambre",z:"Chambre froide",
+ m:"Température de l'air de la chambre, prise à la reprise d'air de l'évaporateur (≈ +2 °C ici). C'est la valeur que montre l'afficheur du régulateur.",
+ role:"Donner au régulateur la vraie température de la chambre, celle des produits stockés. C'est sur elle qu'il ouvre ou ferme l'électrovanne.",
+ ex:[{pre:1,t:"Où elle est placée, et pourquoi",l:[
+  "<b>Dans la reprise d'air</b> : l'air de la chambre qui revient vers l'évaporateur, juste devant son entrée d'air (à gauche de l'évaporateur sur le schéma).",
+  "<b>Pourquoi</b> : cet air a fait le tour de la chambre et s'est réchauffé au contact des produits. Sa température représente bien la moyenne de la chambre.",
+  "<b>Jamais dans le soufflage</b> : l'air qui sort de l'évaporateur est à −3 °C. La sonde croirait la chambre froide et le régulateur couperait trop tôt : cycles courts et produits trop chauds.",
+  "<b>Loin de la porte</b> : à chaque ouverture, l'air chaud qui entre fausserait la mesure et relancerait le froid pour rien.",
+  "<b>Loin des sources de chaleur</b> (éclairage, paroi au soleil), sans toucher une paroi ni le métal de l'évaporateur, bien plus froid que l'air."]}],
+ fct:["Le plus souvent une thermistance (CTN ou CTP) : sa résistance change avec la température. Le régulateur lit cette résistance et la convertit en °C.","Reliée au régulateur par un câble (pointillés violets), sur l'entrée « sonde 1 » (S1).","Elle ne sert qu'à réguler la température de la chambre. Le dégivrage, lui, est suivi par la sonde 2, dans l'évaporateur."],
+ pannes:["Mal placée (soufflage, près de la porte) → l'afficheur montre la consigne alors que la chambre est trop chaude, ou cycles courts.","Sonde ou câble coupé, ou en court-circuit → défaut sonde 1 affiché ; selon son réglage, le régulateur passe en cycles de secours ou coupe le froid.","Contrôle : comparer l'afficheur à un thermomètre posé au milieu de la chambre, puis mesurer la sonde débranchée à l'ohmmètre et comparer au tableau du fabricant."],
+ memo:"Sonde 1 = température de la chambre. Dans la reprise d'air : ni dans le soufflage, ni près de la porte."},
+sondeEvap:{n:"Sonde d'évaporateur (sonde 2)",k:"Organe de régulation · fin de dégivrage",z:"Dans l'évaporateur",
+ m:"Température des ailettes : ≈ −9 °C en marche, juste au-dessus de l'évaporation (−10 °C). Pendant le dégivrage elle remonte ; à +8 °C (réglable), le régulateur arrête le dégivrage.",
+ role:"Dire au régulateur quand l'évaporateur est vraiment dégivré, pour arrêter le dégivrage au bon moment, puis quand il est redevenu froid, pour relancer les ventilateurs.",
+ ex:[{pre:1,t:"Où elle est placée, et pourquoi",l:[
+  "<b>Enfoncée entre les ailettes</b>, au contact du métal de la batterie, pas dans l'air.",
+  "<b>Là où le givre est le plus épais et fond en dernier</b> : en bas de la batterie, côté entrée d'air (en bas à gauche sur le schéma). L'air humide de la chambre y dépose son givre en premier, et le fluide y arrive le plus froid.",
+  "<b>Loin des résistances de dégivrage</b> : collée à une résistance, elle chaufferait avant tout le reste.",
+  "<b>Pourquoi</b> : si la sonde atteint +8 °C à l'endroit le plus difficile à dégivrer, toute la batterie est forcément propre. Mal placée ou décrochée, elle arrête le dégivrage trop tôt : un peu de glace reste à chaque fois, et l'évaporateur finit pris en glace."]},
+  {t:"Le dégivrage, étape par étape",ol:1,l:[
+  "Toutes les quelques heures (horloge du régulateur), le dégivrage démarre : l'électrovanne se ferme, le compresseur s'arrête (pump-down), les ventilateurs s'arrêtent.",
+  "Les résistances chauffent la batterie : la glace fond et s'écoule dans le bac, puis par l'évacuation.",
+  "La sonde 2 suit la température des ailettes. À +8 °C : fin du dégivrage. Une durée maximale (par exemple 30 min) sert de sécurité si la sonde n'y arrive pas.",
+  "Égouttage : quelques minutes d'attente pour que les dernières gouttes tombent.",
+  "Le froid repart. Les ventilateurs ne redémarrent que quand la sonde 2 est redescendue sous un seuil (par exemple −5 °C) : sinon, ils souffleraient de l'air tiède et des gouttes d'eau sur les produits."]}],
+ fct:["Même technologie que la sonde d'ambiance (thermistance), reliée à l'entrée « sonde 2 » (S2) du régulateur.","Elle ne règle pas la température de la chambre : c'est le rôle de la sonde 1.","Sans sonde 2, le dégivrage s'arrête au bout d'un temps fixe : soit trop court (glace qui reste), soit trop long (énergie perdue, chambre qui se réchauffe)."],
+ pannes:["Décrochée des ailettes ou placée près d'une résistance → dégivrage arrêté trop tôt, glace qui s'accumule cycle après cycle.","Sonde ou câble coupé → défaut sonde 2 affiché ; le dégivrage ne s'arrête plus qu'à la durée maximale.","Contrôle : lire la sonde 2 sur l'afficheur. En marche, elle doit être proche de la température d'évaporation. Puis ohmmètre, sonde débranchée."],
+ memo:"Sonde 2 dans les ailettes, là où la glace fond en dernier, loin des résistances. Elle arrête le dégivrage et retarde le redémarrage des ventilateurs."},
 thermostat:{n:"Thermostat (régulateur)",k:"Organe de régulation",z:"Commande électrique",ml:"Réglage :",
- m:"Consigne 0 °C, différentiel 2 K : le compresseur démarre quand la chambre atteint +2 °C et s'arrête quand elle redescend à 0 °C.",
- role:"Maintenir la chambre froide à la température voulue en mettant en marche ou en arrêtant la production de froid.",
- fct:["Compare la température mesurée par la sonde à la consigne.","Au-dessus de la consigne + différentiel : il commande la marche (compresseur, ou électrovanne liquide).","Arrivé à la consigne : il coupe.","Le différentiel évite que le compresseur démarre et s'arrête sans cesse (cycles courts).","Les régulateurs électroniques gèrent aussi le dégivrage, les ventilateurs et les alarmes."],
- pannes:["Consigne ou différentiel mal réglés → chambre trop chaude, trop froide, ou cycles courts.","Défaut sonde affiché → contrôler la sonde et son câble.","Contact de sortie collé → le compresseur ne s'arrête plus."],
- memo:"Thermostat = consigne + différentiel. Il pilote le compresseur, directement ou via l'électrovanne liquide (pump-down)."}
+ m:"Consigne 0 °C, différentiel 2 K : il ouvre l'électrovanne quand la sonde 1 lit +2 °C, et la ferme quand elle redescend à 0 °C. Fin de dégivrage à +8 °C sur la sonde 2.",
+ role:"Maintenir la chambre à la température voulue en ouvrant ou en fermant l'électrovanne liquide, et gérer les dégivrages.",
+ fct:["Deux sondes : la sonde 1 (ambiance, S1) pour la température de la chambre, la sonde 2 (évaporateur, S2) pour le dégivrage.","Compare la sonde 1 à la consigne. Au-dessus de consigne + différentiel : il alimente la bobine de l'électrovanne.","Consigne atteinte : il coupe la bobine. Le compresseur s'arrête ensuite tout seul sur le pressostat BP (pump-down).","Le différentiel évite des ouvertures et fermetures trop rapprochées (cycles courts).","Lance les dégivrages à intervalles réguliers et les arrête grâce à la sonde 2. Gère aussi les ventilateurs et les alarmes.","Sur les petites installations sans électrovanne, il commande directement le compresseur."],
+ pannes:["Consigne ou différentiel mal réglés → chambre trop chaude, trop froide, ou cycles courts.","Défaut sonde 1 ou sonde 2 affiché → contrôler la sonde et son câble.","Contact de sortie collé → l'électrovanne reste ouverte : la chambre descend sous la consigne.","Contact qui ne se ferme plus → électrovanne toujours fermée, plus de froid."],
+ memo:"Thermostat = consigne + différentiel. Ici il commande l'électrovanne (pump-down), pas directement le compresseur. Sonde 1 pour la chambre, sonde 2 pour le dégivrage."},
+electrovanne:{n:"Électrovanne liquide",k:"Organe de commande",z:"Haute pression",
+ i:[15,35,L],o:[15,35,L],h:["","Échange :","aucun. Ouverte, elle laisse passer le liquide sans le modifier ; fermée, plus rien ne part vers le détendeur."],
+ role:"Ouvrir ou fermer le passage du liquide vers le détendeur, sur ordre du thermostat. Elle permet l'arrêt par pump-down : on vide l'évaporateur avant d'arrêter le compresseur.",
+ fct:["Vanne tout ou rien : ouverte ou fermée, jamais à moitié.","Une bobine électrique (solénoïde) posée sur la vanne attire un noyau en fer qui soulève le clapet.","Normalement fermée (NF) : bobine alimentée = ouverte ; bobine coupée = un ressort et la pression referment le clapet.","Placée sur la ligne liquide, après le voyant, juste avant le détendeur.","Une flèche sur le corps indique le sens du fluide : montée à l'envers, la HP soulève le clapet et elle ne ferme plus."],
+ ex:[{t:"Le pump-down, étape par étape",ol:1,l:[
+  "La chambre atteint la consigne : le thermostat coupe la bobine, l'électrovanne se ferme.",
+  "Le compresseur continue de tourner : il aspire le fluide resté dans l'évaporateur et le refoule côté HP (condenseur, bouteille).",
+  "L'évaporateur se vide, la BP chute : le pressostat BP arrête le compresseur.",
+  "La chambre se réchauffe : le thermostat alimente la bobine, l'électrovanne s'ouvre.",
+  "Le liquide remplit l'évaporateur et s'y évapore : la BP remonte et le pressostat BP relance le compresseur."],
+  p:"Intérêt : à l'arrêt, tout le fluide est stocké côté HP. Il ne peut pas migrer vers l'évaporateur ou le carter : pas de coup de liquide ni d'huile diluée au redémarrage. On trouve aussi d'autres électrovannes : dégivrage par gaz chauds, by-pass de gaz chauds, arrivée d'eau d'un condenseur à eau."}],
+ pannes:["Bobine grillée ou plus alimentée → vanne fermée : la BP s'effondre, le compresseur s'arrête sur le pressostat BP et ne repart pas, la chambre se réchauffe.","Vanne qui fuit (saleté sur le siège, montée à l'envers) → le pump-down ne se fait pas : pendant l'arrêt, le compresseur redémarre sans cesse (cycles courts).","Écart de température entre entrée et sortie en marche → vanne qui ne s'ouvre pas en grand (restriction).","Contrôles : tension aux bornes de la bobine, résistance de la bobine à l'ohmmètre (coupée = infinie), « clac » à la mise sous tension, un tournevis posé sur la bobine alimentée doit être attiré.","Ne jamais alimenter une bobine retirée de sa vanne : sans son noyau, elle grille en quelques minutes."],
+ memo:"Électrovanne normalement fermée : bobine alimentée = ouverte. Thermostat → électrovanne fermée → la BP chute → pressostat BP → arrêt du compresseur : c'est le pump-down."},
+separateur:{n:"Séparateur d'huile (réservoir d'huile)",k:"Organe annexe · circuit d'huile",z:"Haute pression",
+ i:[15,75,"vapeur + brouillard d'huile"],o:[15,74,"vapeur sans huile"],h:["","Échange :","aucun voulu. Il ne change ni la pression ni l'état du fluide : il trie seulement l'huile et le gaz."],
+ role:"Récupérer l'huile entraînée par le gaz de refoulement, la garder en réserve au fond, et la renvoyer au carter du compresseur avant qu'elle ne parte dans tout le circuit.",
+ fct:["Le compresseur envoie toujours un peu d'huile avec le gaz refoulé, en fines gouttes.","Dans le séparateur, le gaz ralentit et change de direction (chicanes ou filtre) : les gouttes d'huile, plus lourdes, tombent au fond.","L'huile s'accumule au fond : c'est la réserve d'huile.","Quand le niveau monte, un flotteur ouvre un pointeau. Poussée par la HP (15 bar), l'huile repart vers le carter du compresseur, qui est à la BP (2 bar) : pointillés jaunes sur le schéma.","Le gaz, débarrassé de l'huile, repart par le haut vers le condenseur."],
+ ex:[{t:"Pourquoi faire revenir l'huile ?",l:["Le compresseur a besoin de son huile pour graisser paliers, bielles et pistons. Sans elle, il grippe.","L'huile partie dans le circuit se dépose dans les échangeurs : elle forme un film qui gêne l'échange de chaleur, surtout à l'évaporateur où le froid la rend épaisse.","Sans séparateur, l'huile doit faire tout le tour du circuit et revenir par l'aspiration, entraînée par la vitesse du gaz : pentes et siphons doivent être bien faits.","On en installe surtout en basse température, sur les longues tuyauteries, sur les compresseurs à vis (toujours) et sur les centrales."]},
+  {t:"Carter et réservoir d'huile",l:["Le carter, en bas du compresseur, est la réserve d'huile du compresseur. On contrôle son niveau au voyant d'huile, compresseur en marche (le plus souvent entre le quart et les trois quarts du voyant, voir la notice).","Une résistance de carter chauffe l'huile à l'arrêt : le fluide ne s'y condense pas et ne la dilue pas.","Sur une centrale (plusieurs compresseurs en parallèle), l'huile du séparateur passe d'abord dans un réservoir d'huile séparé. Un régulateur de niveau sur chaque compresseur y puise pour garder son carter au bon niveau."]}],
+ pannes:["Flotteur bloqué fermé ou filtre du retour bouché → l'huile reste au fond du séparateur, le carter se vide : manque d'huile, grippage. Ligne de retour froide en permanence.","Pointeau qui fuit (flotteur bloqué ouvert) → du gaz chaud HP passe en continu vers le carter : retour brûlant en permanence, carter qui chauffe, rendement qui baisse.","À l'arrêt, du fluide peut se condenser dans un séparateur froid et revenir liquide au carter : on le place au chaud, ou on l'équipe d'une résistance et d'un clapet anti-retour en sortie.","Contrôle : la ligne de retour doit chauffer par à-coups (chaude quand le flotteur s'ouvre, puis elle refroidit)."],
+ memo:"Le séparateur trie l'huile du gaz au refoulement et la renvoie au carter. Ligne de retour tiède par à-coups = normal ; toujours froide = retour bloqué ; toujours brûlante = pointeau qui fuit."}
 };
-const order=["compresseur","refoulement","pressostatHP","condenseur","bouteille","ligneLiquide","deshydrateur","voyant","detendeur","melange","evaporateur","aspiration","bulbe","pressostatBP","sonde","thermostat"];
+const order=["compresseur","refoulement","pressostatHP","separateur","condenseur","bouteille","ligneLiquide","deshydrateur","voyant","electrovanne","detendeur","melange","evaporateur","sondeEvap","aspiration","bulbe","pressostatBP","sonde","thermostat"];
 const svg=document.getElementById('svg'),det=document.getElementById('detail');
 const parts=[...svg.querySelectorAll('.part')];
 let cur=null,quiz=false,target=null,good=0,tot=0,answered=false;
@@ -560,10 +645,14 @@ function show(id,scroll){
   const i=order.indexOf(id),prev=order[(i+order.length-1)%order.length],next=order[(i+1)%order.length];
   const zc=d.z.startsWith('Haute')?'hp':d.z.startsWith('Basse')?'bp':'mid';
   const ty=d.types?`<h3>${d.types.t}</h3><p>${d.types.intro}</p><div class="types">${d.types.l.map(([n,ex,l])=>`<div class="type"><h4>${n}</h4><p class="ex">${ex}</p><ul>${li(l)}</ul></div>`).join('')}</div><div class="techbar"><h3>${d.types.tech.t}</h3><button type="button" id="animBtn">${animPaused?'▶ Lecture':'⏸ Pause'}</button></div><p>${d.types.tech.intro} Dans les animations, le gaz passe du bleu (basse pression) au rouge (haute pression).</p><div class="types four">${d.types.tech.l.map(([n,ex,l],i)=>`<div class="type">${ANIM_SVG[i]}<h4>${n}</h4><p class="ex">${ex}</p><ul>${li(l)}</ul></div>`).join('')}</div><p>${d.types.tech.more}</p>`:'';
+  const blk=b=>`<div class="blk${b.pre?' pl':''}"><h3>${b.t}</h3>${b.ol?`<ol>${li(b.l)}</ol>`:`<ul>${li(b.l)}</ul>`}${b.p?`<p>${b.p}</p>`:''}</div>`;
+  const ex=d.ex||[];
   det.innerHTML=`<div class="dhead"><div><div class="kicker">${d.k}</div><h2>${d.n}</h2></div><span class="pill ${zc}">${d.z}</span></div>
   ${trans(d)}
   <p><strong>Rôle :</strong> ${d.role}</p>
+  ${ex.filter(b=>b.pre).map(blk).join('')}
   <div class="cols"><div><h3>Fonctionnement</h3><ul>${li(d.fct)}</ul></div><div><h3>Pannes et contrôles</h3><ul>${li(d.pannes)}</ul></div></div>
+  ${ex.filter(b=>!b.pre).map(blk).join('')}
   ${ty}
   <div class="memo"><b>À retenir :</b> ${d.memo}</div>
   <div class="nav"><button type="button" data-go="${prev}">← ${D[prev].n}</button><button type="button" data-go="${next}">${D[next].n} →</button></div>`;
